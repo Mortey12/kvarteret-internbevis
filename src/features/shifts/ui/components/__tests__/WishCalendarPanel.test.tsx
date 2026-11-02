@@ -23,7 +23,7 @@ jest.mock("@/features/shifts/vm/useWishCalendar", () => ({
     }),
 }))
 
-import { fireEvent, render, screen, within } from "@testing-library/react-native"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native"
 import { createShiftsApiError } from "@/features/shifts/domain/shiftsError"
 import { WishCalendarPanel } from "@/features/shifts/ui/components/WishCalendarPanel"
 
@@ -97,7 +97,7 @@ describe("WishCalendarPanel", () => {
             "11. desember: Dagskift ikke satt, Kveldsskift ikke satt",
         )
         expect(day("18. desember").props.accessibilityLabel).toContain("uka er publisert")
-        expect(screen.getByText("Ingen dager valgt")).toBeTruthy()
+        expect(screen.queryByTestId("wish-action-bar")).toBeNull()
     })
 
     it("selects a day, counts it and saves the answer for its shifts only", () => {
@@ -120,10 +120,49 @@ describe("WishCalendarPanel", () => {
         expect(mockSave.mock.calls[0][1]).toBeNull()
     })
 
-    it("does not save while no day is selected", () => {
+    it("has no action bar without a selection, and shows it with one", () => {
         render(<WishCalendarPanel />)
+        expect(screen.queryByTestId("wish-action-bar")).toBeNull()
+        expect(screen.queryByText("Vil gjerne")).toBeNull()
+        fireEvent.press(day("4. desember"))
+        const bar = screen.getByTestId("wish-action-bar")
+        expect(within(bar).getByText("1 dag valgt")).toBeTruthy()
+        for (const label of ["Vil gjerne", "Kan hvis nødvendig", "Kan ikke", "Fjern svar"]) {
+            expect(within(bar).getByText(label)).toBeTruthy()
+        }
+        fireEvent.press(day("4. desember"))
+        expect(screen.queryByTestId("wish-action-bar")).toBeNull()
+    })
+
+    it("hides the bar again after an answer is saved", async () => {
+        render(<WishCalendarPanel />)
+        fireEvent.press(day("4. desember"))
         fireEvent.press(screen.getByText("Vil gjerne"))
-        expect(mockSave).not.toHaveBeenCalled()
+        await waitFor(() => expect(screen.queryByTestId("wish-action-bar")).toBeNull())
+        expect(day("4. desember").props.accessibilityState.selected).toBe(false)
+    })
+
+    it("keeps the bar and the selection when the save is refused", async () => {
+        mockSave.mockResolvedValueOnce(false)
+        render(<WishCalendarPanel />)
+        fireEvent.press(day("4. desember"))
+        fireEvent.press(screen.getByText("Vil gjerne"))
+        await waitFor(() => expect(mockSave).toHaveBeenCalled())
+        expect(screen.getByTestId("wish-action-bar")).toBeTruthy()
+    })
+
+    it("keeps 'Forklaring' collapsed until pressed, then shows the hint and the legend", () => {
+        render(<WishCalendarPanel />)
+        expect(screen.getByText("Forklaring")).toBeTruthy()
+        expect(screen.queryByText(/Hver prikk er ett skift/)).toBeNull()
+        expect(screen.queryByText("dine skift")).toBeNull()
+        fireEvent.press(screen.getByText("Forklaring"))
+        expect(screen.getByText(/Hver prikk er ett skift/)).toBeTruthy()
+        for (const label of ["vil", "kan", "kan ikke", "ikke satt", "dine skift"]) {
+            expect(screen.getByText(label)).toBeTruthy()
+        }
+        fireEvent.press(screen.getByText("Forklaring"))
+        expect(screen.queryByText(/Hver prikk er ett skift/)).toBeNull()
     })
 
     it("selects every selectable day of a weekday with its letter, not the published one", () => {
@@ -271,7 +310,7 @@ describe("WishCalendarPanel", () => {
         expect(day("4. november").props.accessibilityLabel).toContain("vil")
         expect(day("4. november").props.accessibilityLabel).toContain("du har skift")
         fireEvent.press(day("4. november"))
-        expect(screen.getByText("Ingen dager valgt")).toBeTruthy()
+        expect(screen.queryByTestId("wish-action-bar")).toBeNull()
     })
 
     it("does not show the read-only line when a day can be changed", () => {
@@ -299,7 +338,10 @@ describe("WishCalendarPanel", () => {
             }),
         }
         render(<WishCalendarPanel />)
-        expect(screen.getByText(/Ingenting er lagret/)).toBeTruthy()
+        fireEvent.press(day("4. desember"))
+        expect(
+            within(screen.getByTestId("wish-action-bar")).getByText(/Ingenting er lagret/),
+        ).toBeTruthy()
     })
 
     it("shows loading and error states", () => {

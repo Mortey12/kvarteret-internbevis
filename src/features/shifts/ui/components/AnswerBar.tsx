@@ -7,18 +7,23 @@ import { cn } from "@/shared/utils/cn"
 
 interface AnswerBarProps {
     dayCount: number
-    // False while nothing is selected or a save is running.
+    // False while a save is running or no shift is affected.
     disabled: boolean
     onAnswer: (answer: WishAnswer | null) => void
 }
 
-const BUTTONS: readonly { answer: WishAnswer | null; key: string }[] = [
-    { answer: "vil", key: "shiftsWishVil" },
-    { answer: "kan", key: "shiftsWishKan" },
-    { answer: "nei", key: "shiftsWishNei" },
-    { answer: null, key: "shiftsWishClear" },
+const ROWS: readonly (readonly { answer: WishAnswer | null; key: string }[])[] = [
+    [
+        { answer: "vil", key: "shiftsWishVil" },
+        { answer: "kan", key: "shiftsWishKan" },
+    ],
+    [
+        { answer: "nei", key: "shiftsWishNei" },
+        { answer: null, key: "shiftsWishClear" },
+    ],
 ]
 
+// The count line and the four answer buttons in a 2 by 2 grid, each button at least 44 points high.
 export const AnswerBar = ({ dayCount, disabled, onAnswer }: AnswerBarProps): React.JSX.Element => {
     const { t } = useTranslation()
     return (
@@ -26,23 +31,25 @@ export const AnswerBar = ({ dayCount, disabled, onAnswer }: AnswerBarProps): Rea
             <Text className="text-sm text-text-secondary" accessibilityLiveRegion="polite">
                 {t("shiftsWishDaysSelected", { count: dayCount })}
             </Text>
-            <View className="flex-row flex-wrap gap-2">
-                {BUTTONS.map(button => (
-                    <Pressable
-                        key={button.key}
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled }}
-                        disabled={disabled}
-                        onPress={() => onAnswer(button.answer)}
-                        className={cn(
-                            "min-h-11 justify-center rounded-full border border-border px-4",
-                            disabled && "opacity-50",
-                        )}
-                    >
-                        <Text className="text-sm">{t(button.key)}</Text>
-                    </Pressable>
-                ))}
-            </View>
+            {ROWS.map(row => (
+                <View key={row[0].key} className="flex-row gap-2">
+                    {row.map(button => (
+                        <Pressable
+                            key={button.key}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled }}
+                            disabled={disabled}
+                            onPress={() => onAnswer(button.answer)}
+                            className={cn(
+                                "min-h-11 flex-1 items-center justify-center rounded-full border border-border px-3",
+                                disabled && "opacity-50",
+                            )}
+                        >
+                            <Text className="text-sm">{t(button.key)}</Text>
+                        </Pressable>
+                    ))}
+                </View>
+            ))}
         </View>
     )
 }

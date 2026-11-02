@@ -41,7 +41,7 @@ export const WishCalendar = ({
                         />
                     ) : (
                         // biome-ignore lint/suspicious/noArrayIndexKey: padding cells have no identity
-                        <View key={`pad-${index}`} className="h-14 flex-1" />
+                        <View key={`pad-${index}`} className="h-12 flex-1" />
                     ),
                 )}
             </View>

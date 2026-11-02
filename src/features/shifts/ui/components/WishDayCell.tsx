@@ -13,7 +13,7 @@ interface WishDayCellProps {
     onPress: (day: WishDay) => void
 }
 
-// 56 points tall, fixed (the grid never changes height). Days without shifts are greyed and do nothing; dimmed days
+// 48 points tall (at least 44), fixed (the grid never changes height). Days without shifts are greyed and do nothing; dimmed days
 // (published week, past) stay pressable so a tap can say why they cannot be changed.
 export const WishDayCell = ({
     day,
@@ -44,7 +44,7 @@ export const WishDayCell = ({
             </View>
         </>
     )
-    const box = "h-14 flex-1 items-center justify-center rounded-xl border-2 py-1"
+    const box = "h-12 flex-1 items-center justify-center rounded-xl border-2 py-0.5"
 
     if (day.dots.length === 0) {
         return (

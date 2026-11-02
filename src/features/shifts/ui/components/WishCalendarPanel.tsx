@@ -1,7 +1,7 @@
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { RefreshControl, ScrollView } from "react-native"
+import { RefreshControl, ScrollView, View } from "react-native"
 import {
     affectedShiftIds,
     buildMonthGrid,
@@ -14,15 +14,15 @@ import {
     type WishCalendarView,
     type WishDay,
 } from "@/features/shifts/domain/wishCalendar"
-import { AnswerBar } from "@/features/shifts/ui/components/AnswerBar"
 import { AnswerScope } from "@/features/shifts/ui/components/AnswerScope"
 import { MonthSwitcher } from "@/features/shifts/ui/components/MonthSwitcher"
 import { ShiftActionBanner } from "@/features/shifts/ui/components/ShiftActionBanner"
 import { describeShiftsError } from "@/features/shifts/ui/components/ShiftsErrorText"
 import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateMessage"
 import { WeekdayLetters } from "@/features/shifts/ui/components/WeekdayLetters"
+import { WishActionBar } from "@/features/shifts/ui/components/WishActionBar"
 import { WishCalendar } from "@/features/shifts/ui/components/WishCalendar"
-import { WishLegend } from "@/features/shifts/ui/components/WishLegend"
+import { WishExplanation } from "@/features/shifts/ui/components/WishExplanation"
 import { useSaveWishAnswers } from "@/features/shifts/vm/useSaveWishAnswers"
 import { useWishCalendar } from "@/features/shifts/vm/useWishCalendar"
 import { useWishSelection } from "@/features/shifts/vm/useWishSelection"
@@ -34,9 +34,11 @@ import { Text } from "@/shared/ui/Text"
 const WishMonth = ({
     view,
     onSelectMonth,
+    refreshControl,
 }: {
     view: WishCalendarView
     onSelectMonth: (month: string) => void
+    refreshControl: React.ReactElement<React.ComponentProps<typeof RefreshControl>>
 }): React.JSX.Element => {
     const { t, i18n } = useTranslation()
     const locale = i18n.language === "en" ? "en-GB" : "nb-NO"
@@ -92,45 +94,56 @@ const WishMonth = ({
     }
 
     return (
-        <>
-            <ShiftActionBanner feedback={feedback} />
-            <MonthSwitcher
-                months={view.months}
-                current={view.month}
-                label={view.month_label}
-                onChange={onSelectMonth}
-            />
-            <Text className="text-sm text-text-secondary">{t("shiftsWishHint")}</Text>
-            {hasScopeChoice(scopeOptions) ? (
-                <AnswerScope
-                    options={scopeOptions}
-                    selectedKey={selection.scope?.key ?? "all"}
-                    onChange={selection.setScope}
+        <View className="flex-1">
+            <ScrollView
+                className="flex-1"
+                contentInsetAdjustmentBehavior="automatic"
+                contentContainerClassName="gap-4 px-4 pb-36 pt-2.5"
+                refreshControl={refreshControl}
+            >
+                <MonthSwitcher
+                    months={view.months}
+                    current={view.month}
+                    label={view.month_label}
+                    onChange={onSelectMonth}
                 />
+                {hasScopeChoice(scopeOptions) ? (
+                    <AnswerScope
+                        options={scopeOptions}
+                        selectedKey={selection.scope?.key ?? "all"}
+                        onChange={selection.setScope}
+                    />
+                ) : null}
+                <WeekdayLetters locale={locale} onPick={selection.toggleWeekday} />
+                <WishCalendar
+                    grid={grid}
+                    selected={selection.selected}
+                    ringedShiftIds={ringed}
+                    labelFor={day => describeDay(day, words)}
+                    onDayPress={onDayPress}
+                />
+                {hasSelectableDay(grid) ? null : (
+                    <Text className="text-sm text-text-secondary">
+                        {t("shiftsWishMonthReadOnly")}
+                    </Text>
+                )}
+                {notice ? (
+                    <Text className="text-sm text-state-warning" accessibilityLiveRegion="polite">
+                        {notice}
+                    </Text>
+                ) : null}
+                <WishExplanation />
+            </ScrollView>
+            {selection.selected.size > 0 ? (
+                <WishActionBar
+                    dayCount={selection.selected.size}
+                    disabled={isSaving || selection.shifts.length === 0}
+                    onAnswer={answer => void onAnswer(answer)}
+                >
+                    <ShiftActionBanner feedback={feedback} />
+                </WishActionBar>
             ) : null}
-            <WeekdayLetters locale={locale} onPick={selection.toggleWeekday} />
-            <WishCalendar
-                grid={grid}
-                selected={selection.selected}
-                ringedShiftIds={ringed}
-                labelFor={day => describeDay(day, words)}
-                onDayPress={onDayPress}
-            />
-            {hasSelectableDay(grid) ? null : (
-                <Text className="text-sm text-text-secondary">{t("shiftsWishMonthReadOnly")}</Text>
-            )}
-            {notice ? (
-                <Text className="text-sm text-state-warning" accessibilityLiveRegion="polite">
-                    {notice}
-                </Text>
-            ) : null}
-            <AnswerBar
-                dayCount={selection.selected.size}
-                disabled={isSaving || selection.shifts.length === 0}
-                onAnswer={answer => void onAnswer(answer)}
-            />
-            <WishLegend />
-        </>
+        </View>
     )
 }
 
@@ -149,22 +162,25 @@ export const WishCalendarPanel = (): React.JSX.Element => {
         }
     }
 
+    const refreshControl = (
+        <RefreshControl
+            refreshing={pulling}
+            onRefresh={() => void onRefresh()}
+            tintColor={textPrimary}
+        />
+    )
+
+    if (view) {
+        return <WishMonth view={view} onSelectMonth={selectMonth} refreshControl={refreshControl} />
+    }
     return (
         <ScrollView
             className="flex-1"
             contentInsetAdjustmentBehavior="automatic"
             contentContainerClassName="gap-4 px-4 pb-36 pt-2.5"
-            refreshControl={
-                <RefreshControl
-                    refreshing={pulling}
-                    onRefresh={() => void onRefresh()}
-                    tintColor={textPrimary}
-                />
-            }
+            refreshControl={refreshControl}
         >
-            {view ? (
-                <WishMonth view={view} onSelectMonth={selectMonth} />
-            ) : isPending ? (
+            {isPending ? (
                 <ShiftsStateMessage kind="loading" />
             ) : (
                 <ShiftsStateMessage
