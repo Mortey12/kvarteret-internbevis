@@ -9,6 +9,7 @@ import {
     describeDay,
     formatMonthName,
     hasScopeChoice,
+    hasSelectableDay,
     type WishAnswer,
     type WishCalendarView,
     type WishDay,
@@ -40,7 +41,14 @@ const WishMonth = ({
     const { t, i18n } = useTranslation()
     const locale = i18n.language === "en" ? "en-GB" : "nb-NO"
     const grid = useMemo(() => buildMonthGrid(view), [view])
-    const scopeOptions = useMemo(() => buildScopeOptions(view.shifts), [view.shifts])
+    const scopeOptions = useMemo(
+        () =>
+            buildScopeOptions(view.shifts, {
+                position: n => t("shiftsWishPosition", { n }),
+                barPosition: (bar, n) => t("shiftsWishBarPosition", { bar, n }),
+            }),
+        [view.shifts, t],
+    )
     const selection = useWishSelection(view, grid, scopeOptions)
     const { save, isSaving, feedback, clearFeedback } = useSaveWishAnswers()
     const [notice, setNotice] = useState<string | null>(null)
@@ -86,8 +94,12 @@ const WishMonth = ({
     return (
         <>
             <ShiftActionBanner feedback={feedback} />
-            <MonthSwitcher months={view.months} current={view.month} onChange={onSelectMonth} />
-            <Text className="text-lg font-semibold">{view.month_label}</Text>
+            <MonthSwitcher
+                months={view.months}
+                current={view.month}
+                label={view.month_label}
+                onChange={onSelectMonth}
+            />
             <Text className="text-sm text-text-secondary">{t("shiftsWishHint")}</Text>
             {hasScopeChoice(scopeOptions) ? (
                 <AnswerScope
@@ -104,6 +116,9 @@ const WishMonth = ({
                 labelFor={day => describeDay(day, words)}
                 onDayPress={onDayPress}
             />
+            {hasSelectableDay(grid) ? null : (
+                <Text className="text-sm text-text-secondary">{t("shiftsWishMonthReadOnly")}</Text>
+            )}
             {notice ? (
                 <Text className="text-sm text-state-warning" accessibilityLiveRegion="polite">
                     {notice}

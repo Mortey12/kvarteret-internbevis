@@ -1,6 +1,6 @@
 import type React from "react"
 import { View } from "react-native"
-import type { GridCell, WishDay } from "@/features/shifts/domain/wishCalendar"
+import { GRID_WEEK_ROWS, type GridCell, type WishDay } from "@/features/shifts/domain/wishCalendar"
 import { WishDayCell } from "@/features/shifts/ui/components/WishDayCell"
 
 interface WishCalendarProps {
@@ -11,15 +11,13 @@ interface WishCalendarProps {
     onDayPress: (day: WishDay) => void
 }
 
-const chunkWeeks = (grid: readonly GridCell[]): GridCell[][] => {
-    const weeks: GridCell[][] = []
-    for (let i = 0; i < grid.length; i += 7) {
-        const week = grid.slice(i, i + 7)
-        while (week.length < 7) week.push(null)
-        weeks.push(week)
-    }
-    return weeks
-}
+// Always six rows (the most a month needs), so nothing below the grid moves between months.
+const chunkWeeks = (grid: readonly GridCell[]): { key: string; cells: GridCell[] }[] =>
+    Array.from({ length: GRID_WEEK_ROWS }, (_, row) => {
+        const cells = grid.slice(row * 7, row * 7 + 7)
+        while (cells.length < 7) cells.push(null)
+        return { key: `week-${row}`, cells }
+    })
 
 export const WishCalendar = ({
     grid,
@@ -30,8 +28,8 @@ export const WishCalendar = ({
 }: WishCalendarProps): React.JSX.Element => (
     <View className="gap-1">
         {chunkWeeks(grid).map(week => (
-            <View key={week.find(cell => cell)?.date ?? "empty"} className="flex-row gap-1">
-                {week.map((cell, index) =>
+            <View key={week.key} testID="wish-week-row" className="flex-row gap-1">
+                {week.cells.map((cell, index) =>
                     cell ? (
                         <WishDayCell
                             key={cell.date}
@@ -43,7 +41,7 @@ export const WishCalendar = ({
                         />
                     ) : (
                         // biome-ignore lint/suspicious/noArrayIndexKey: padding cells have no identity
-                        <View key={`pad-${index}`} className="min-h-14 flex-1" />
+                        <View key={`pad-${index}`} className="h-14 flex-1" />
                     ),
                 )}
             </View>

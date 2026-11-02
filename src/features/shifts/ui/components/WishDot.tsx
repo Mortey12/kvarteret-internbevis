@@ -17,6 +17,7 @@ export const WishDot = ({
     ringed = false,
 }: WishDotProps): React.JSX.Element => (
     <View
+        testID={ringed ? "wish-dot-ringed" : "wish-dot"}
         className={cn(
             "rounded-full border-2 p-px",
             ringed ? "border-text-primary" : "border-transparent",

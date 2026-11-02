@@ -1,41 +1,65 @@
 import type React from "react"
+import { useTranslation } from "react-i18next"
 import { Pressable, View } from "react-native"
 import type { WishMonthOption } from "@/core/api/kvarteret-personal"
+import { neighbourMonths } from "@/features/shifts/domain/wishCalendar"
 import { Text } from "@/shared/ui/Text"
 import { cn } from "@/shared/utils/cn"
 
 interface MonthSwitcherProps {
     months: readonly WishMonthOption[]
     current: string
+    label: string
     onChange: (month: string) => void
 }
 
-// Only the months the server offers; nothing else can be reached.
+interface StepButtonProps {
+    glyph: string
+    name: string
+    target: string | null
+    onChange: (month: string) => void
+}
+
+// At the end of the list the button is dimmed and does nothing, but stays pressable.
+const StepButton = ({ glyph, name, target, onChange }: StepButtonProps): React.JSX.Element => (
+    <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityState={{ disabled: target === null }}
+        hitSlop={4}
+        onPress={() => {
+            if (target !== null) onChange(target)
+        }}
+        className={cn("size-11 items-center justify-center", target === null && "opacity-30")}
+    >
+        <Text className="text-2xl">{glyph}</Text>
+    </Pressable>
+)
+
+// "‹ November 2026 ›": steps through the months the server offers, nothing else can be reached.
 export const MonthSwitcher = ({
     months,
     current,
+    label,
     onChange,
-}: MonthSwitcherProps): React.JSX.Element | null =>
-    months.length < 2 ? null : (
-        <View className="flex-row flex-wrap gap-2">
-            {months.map(option => {
-                const selected = option.month === current
-                return (
-                    <Pressable
-                        key={option.month}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() => onChange(option.month)}
-                        className={cn(
-                            "min-h-11 justify-center rounded-full border px-4",
-                            selected ? "border-tab-active bg-tab-active" : "border-border",
-                        )}
-                    >
-                        <Text className={cn("text-sm", selected && "text-surface")}>
-                            {option.label}
-                        </Text>
-                    </Pressable>
-                )
-            })}
+}: MonthSwitcherProps): React.JSX.Element => {
+    const { t } = useTranslation()
+    const { previous, next } = neighbourMonths(months, current)
+    return (
+        <View className="flex-row items-center justify-between">
+            <StepButton
+                glyph="‹"
+                name={t("shiftsWishMonthPrevious")}
+                target={previous}
+                onChange={onChange}
+            />
+            <Text className="flex-1 text-center text-lg font-semibold">{label}</Text>
+            <StepButton
+                glyph="›"
+                name={t("shiftsWishMonthNext")}
+                target={next}
+                onChange={onChange}
+            />
         </View>
     )
+}

@@ -17,7 +17,10 @@ export const ALL_SCOPE = "all"
 export interface WishDot {
     shiftId: number
     title: string
+    groupId: number
     groupName: string
+    // 1-based place among the shifts of the same bar on the same day, by starts_at.
+    position: number
     answer: WishAnswer | null
     // Published week or past shift: shown with the stored answer, not selectable.
     dimmed: boolean
@@ -48,6 +51,20 @@ const parseMonth = (month: string): { year: number; monthIndex: number } => ({
 const byStart = (a: WishCalendarShift, b: WishCalendarShift): number =>
     Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.shift_id - b.shift_id
 
+// The place of each shift among the shifts of its own bar on its own day (1, 2, ...), in the
+// order of starts_at. This is what "1. skift" means; the shift's title plays no part.
+export const shiftPositions = (shifts: readonly WishCalendarShift[]): Map<number, number> => {
+    const seen = new Map<string, number>()
+    const positions = new Map<number, number>()
+    for (const shift of [...shifts].sort(byStart)) {
+        const slot = `${shift.day}|${shift.group_id}`
+        const position = (seen.get(slot) ?? 0) + 1
+        seen.set(slot, position)
+        positions.set(shift.shift_id, position)
+    }
+    return positions
+}
+
 export const isSelectableShift = (shift: WishCalendarShift): boolean =>
     shift.accepts_wishes && !shift.past
 
@@ -57,6 +74,7 @@ export const buildMonthGrid = (view: WishCalendarView): GridCell[] => {
     const firstWeekday = (new Date(Date.UTC(year, monthIndex, 1)).getUTCDay() + 6) % 7
     const cells: GridCell[] = Array.from({ length: firstWeekday }, () => null)
     const ownDays = new Set(view.mine.map(own => own.day))
+    const positions = shiftPositions(view.shifts)
 
     for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber++) {
         const date = `${view.month}-${String(dayNumber).padStart(2, "0")}`
@@ -70,7 +88,9 @@ export const buildMonthGrid = (view: WishCalendarView): GridCell[] => {
             dots: shifts.map(shift => ({
                 shiftId: shift.shift_id,
                 title: shift.title,
+                groupId: shift.group_id,
                 groupName: shift.group_name,
+                position: positions.get(shift.shift_id) ?? 1,
                 answer: shift.answer,
                 dimmed: !isSelectableShift(shift),
             })),
@@ -134,63 +154,85 @@ export const pruneSelection = (
 export interface ScopeOption {
     key: string
     label: string
-    // Normalised title (trimmed, lower case).
-    title: string
-    // Set only when the same title exists in more than one group.
-    groupId: number | null
+    groupId: number
+    // null = every shift of the bar (a bar with one shift a day).
+    position: number | null
 }
 
-const normaliseTitle = (title: string): string => title.trim().toLowerCase()
-
-// One option per distinct title in the shown month, not counting "Alle skift". The same
-// title in two groups gives one option per group, named "Dagskift (Stjerne)".
-export const buildScopeOptions = (shifts: readonly WishCalendarShift[]): ScopeOption[] => {
-    const groupsByTitle = new Map<string, Set<number>>()
-    for (const shift of shifts) {
-        const title = normaliseTitle(shift.title)
-        groupsByTitle.set(title, (groupsByTitle.get(title) ?? new Set()).add(shift.group_id))
-    }
-    const options = new Map<string, ScopeOption>()
-    for (const shift of shifts) {
-        const title = normaliseTitle(shift.title)
-        const split = (groupsByTitle.get(title)?.size ?? 0) > 1
-        const key = split ? `${title}|${shift.group_id}` : title
-        if (options.has(key)) continue
-        const name = shift.title.trim()
-        options.set(key, {
-            key,
-            title,
-            groupId: split ? shift.group_id : null,
-            label: split ? `${name} (${shift.group_name})` : name,
-        })
-    }
-    return [...options.values()]
+export interface ScopeWords {
+    // "2. skift"
+    position: (n: number) => string
+    // "Stjerne 2. skift"
+    barPosition: (bar: string, n: number) => string
 }
 
-// "Alle skift" plus the title options only helps when there is more than one title.
-export const hasScopeChoice = (options: readonly ScopeOption[]): boolean => options.length > 1
+// Options after "Alle skift", by place in the day within each bar (never by title).
+// One bar: "1. skift" ... up to its largest day, none when no day has more than one shift.
+// Several bars, in the order they first appear: per bar one option per place when the bar
+// has more than one shift on some day, otherwise a single option named after the bar.
+export const buildScopeOptions = (
+    shifts: readonly WishCalendarShift[],
+    words: ScopeWords,
+): ScopeOption[] => {
+    const positions = shiftPositions(shifts)
+    const bars = new Map<number, { name: string; max: number }>()
+    for (const shift of shifts) {
+        const bar = bars.get(shift.group_id) ?? { name: shift.group_name, max: 0 }
+        bar.max = Math.max(bar.max, positions.get(shift.shift_id) ?? 1)
+        bars.set(shift.group_id, bar)
+    }
+    const options: ScopeOption[] = []
+    const single = bars.size === 1
+    for (const [groupId, bar] of bars) {
+        if (bar.max > 1) {
+            for (let n = 1; n <= bar.max; n++) {
+                options.push({
+                    key: `${groupId}:${n}`,
+                    groupId,
+                    position: n,
+                    label: single ? words.position(n) : words.barPosition(bar.name, n),
+                })
+            }
+        } else if (!single) {
+            options.push({ key: `${groupId}:bar`, groupId, position: null, label: bar.name })
+        }
+    }
+    return options
+}
+
+// The row is hidden when there is nothing to choose between.
+export const hasScopeChoice = (options: readonly ScopeOption[]): boolean => options.length > 0
 
 // An unknown key (the month changed) falls back to all shifts.
 export const findScope = (options: readonly ScopeOption[], key: string): ScopeOption | null =>
     options.find(option => option.key === key) ?? null
 
-const matchesScope = (shift: WishCalendarShift, scope: ScopeOption | null): boolean =>
+const matchesScope = (
+    shift: WishCalendarShift,
+    positions: ReadonlyMap<number, number>,
+    scope: ScopeOption | null,
+): boolean =>
     scope === null ||
-    (normaliseTitle(shift.title) === scope.title &&
-        (scope.groupId === null || shift.group_id === scope.groupId))
+    (shift.group_id === scope.groupId &&
+        (scope.position === null || positions.get(shift.shift_id) === scope.position))
 
 // ---------------------------------------------------------------- what an answer changes
 
-// The shifts a save would touch: selected days times the chosen scope, only shifts that
+// The shifts a save would touch: selected days times the chosen bar and place, only shifts that
 // accept wishes and are not past.
 export const affectedShifts = (
     view: WishCalendarView,
     selected: ReadonlySet<string>,
     scope: ScopeOption | null,
-): WishCalendarShift[] =>
-    view.shifts.filter(
-        shift => selected.has(shift.day) && isSelectableShift(shift) && matchesScope(shift, scope),
+): WishCalendarShift[] => {
+    const positions = shiftPositions(view.shifts)
+    return view.shifts.filter(
+        shift =>
+            selected.has(shift.day) &&
+            isSelectableShift(shift) &&
+            matchesScope(shift, positions, scope),
     )
+}
 
 export const affectedShiftIds = (
     view: WishCalendarView,
@@ -210,21 +252,39 @@ export const buildAnswerBatch = (
 
 // ---------------------------------------------------------------- default month
 
+// Nothing in the shown month can be changed (earlier months, or every week published).
+export const hasSelectableDay = (grid: readonly GridCell[]): boolean =>
+    gridDays(grid).some(day => day.selectable)
+
+export const GRID_WEEK_ROWS = 6
+
+// Previous and next month in the server's list; null at the ends (and for an unknown month).
+export const neighbourMonths = (
+    months: readonly { month: string }[],
+    current: string,
+): { previous: string | null; next: string | null } => {
+    const index = months.findIndex(option => option.month === current)
+    if (index < 0) return { previous: null, next: null }
+    return { previous: months[index - 1]?.month ?? null, next: months[index + 1]?.month ?? null }
+}
+
 export const hasOpenShifts = (view: WishCalendarView): boolean =>
     view.shifts.some(isSelectableShift)
 
 export type DefaultMonthStep = { kind: "done"; month: string } | { kind: "probe"; month: string }
 
-// The current month if any of its shifts accepts wishes, otherwise the first listed month
-// that has one, otherwise the current month. The server sends one month per request, so
-// this says which month to fetch next (`probe`) until it can answer (`done`).
+// The current month if any of its shifts accepts wishes, otherwise the first month AFTER it
+// in the list that has one, otherwise the current month. Earlier months (read only) are
+// never looked at. The server sends one month per request, so this says which month to
+// fetch next (`probe`, always the next one forward) until it can answer (`done`).
 export const resolveDefaultMonth = (
     current: WishCalendarView,
     fetched: Readonly<Record<string, WishCalendarView>>,
 ): DefaultMonthStep => {
     if (hasOpenShifts(current)) return { kind: "done", month: current.month }
-    for (const { month } of current.months) {
-        if (month === current.month) continue
+    const index = current.months.findIndex(option => option.month === current.month)
+    if (index < 0) return { kind: "done", month: current.month }
+    for (const { month } of current.months.slice(index + 1)) {
         const view = fetched[month]
         if (!view) return { kind: "probe", month }
         if (hasOpenShifts(view)) return { kind: "done", month }
