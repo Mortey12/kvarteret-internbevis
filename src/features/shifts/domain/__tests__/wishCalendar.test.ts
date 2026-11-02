@@ -1,0 +1,361 @@
+import type { WishCalendarShift } from "@/core/api/kvarteret-personal"
+import {
+    affectedShiftIds,
+    affectedShifts,
+    buildAnswerBatch,
+    buildMonthGrid,
+    buildScopeOptions,
+    describeDay,
+    findScope,
+    formatMonthName,
+    formatWeekday,
+    gridDays,
+    hasScopeChoice,
+    pruneSelection,
+    resolveDefaultMonth,
+    toggleDay,
+    toggleWeekday,
+    type WishCalendarView,
+    type WishDay,
+} from "@/features/shifts/domain/wishCalendar"
+
+const shift = (id: number, day: string, overrides: Partial<WishCalendarShift> = {}) => ({
+    shift_id: id,
+    group_id: 1,
+    group_name: "Stjerne",
+    day,
+    starts_at: `${day}T11:30:00+01:00`,
+    ends_at: `${day}T17:00:00+01:00`,
+    time_label: "11:30-17:00",
+    title: "Dagskift",
+    answer: null,
+    accepts_wishes: true,
+    past: false,
+    ...overrides,
+})
+
+const view = (
+    shifts: WishCalendarShift[],
+    overrides: Partial<WishCalendarView> = {},
+): WishCalendarView => ({
+    month: "2026-12",
+    month_label: "Desember 2026",
+    months: [{ month: "2026-12", label: "Desember" }],
+    groups: [],
+    note: null,
+    max_shifts: null,
+    shifts,
+    mine: [],
+    ...overrides,
+})
+
+const dayOf = (v: WishCalendarView, date: string): WishDay => {
+    const found = gridDays(buildMonthGrid(v)).find(day => day.date === date)
+    if (!found) throw new Error(`no day ${date}`)
+    return found
+}
+
+describe("buildMonthGrid", () => {
+    it("pads the first week so December 2026 (a Tuesday) starts in the second column", () => {
+        const grid = buildMonthGrid(view([]))
+        expect(grid[0]).toBeNull()
+        expect(grid[1]?.date).toBe("2026-12-01")
+        expect(gridDays(grid)).toHaveLength(31)
+        expect(dayOf(view([]), "2026-12-01").weekdayIndex).toBe(1)
+        expect(dayOf(view([]), "2026-12-06").weekdayIndex).toBe(6)
+    })
+
+    it("places dots by the server's day and orders them by starts_at", () => {
+        const v = view([
+            shift(2, "2026-12-04", {
+                title: "Kveldsskift",
+                starts_at: "2026-12-04T17:00:00+01:00",
+            }),
+            shift(1, "2026-12-04"),
+            // Ends after midnight: still on its start day.
+            shift(3, "2026-12-05", { starts_at: "2026-12-05T22:00:00+01:00" }),
+        ])
+        expect(dayOf(v, "2026-12-04").dots.map(dot => dot.shiftId)).toEqual([1, 2])
+        expect(dayOf(v, "2026-12-05").dots.map(dot => dot.shiftId)).toEqual([3])
+        expect(dayOf(v, "2026-12-06").dots).toEqual([])
+    })
+
+    it("ignores the device time zone: an Oslo date near midnight UTC stays on its day", () => {
+        const v = view([shift(1, "2026-12-04", { starts_at: "2026-12-03T23:30:00Z" })])
+        expect(dayOf(v, "2026-12-04").dots).toHaveLength(1)
+        expect(dayOf(v, "2026-12-03").dots).toHaveLength(0)
+    })
+
+    it("marks days with an open shift selectable and days without shifts as neither", () => {
+        const v = view([shift(1, "2026-12-04")])
+        expect(dayOf(v, "2026-12-04")).toMatchObject({ selectable: true, blockedReason: null })
+        expect(dayOf(v, "2026-12-03")).toMatchObject({ selectable: false, blockedReason: null })
+    })
+
+    it("dims published and past shifts and gives the reason", () => {
+        const v = view([
+            shift(1, "2026-12-04", { accepts_wishes: false, answer: "vil" }),
+            shift(2, "2026-12-02", { past: true, accepts_wishes: false, answer: "nei" }),
+            shift(3, "2026-12-07"),
+            shift(4, "2026-12-07", { accepts_wishes: false }),
+        ])
+        const published = dayOf(v, "2026-12-04")
+        expect(published).toMatchObject({ selectable: false, blockedReason: "published" })
+        expect(published.dots[0]).toMatchObject({ answer: "vil", dimmed: true })
+        expect(dayOf(v, "2026-12-02")).toMatchObject({ selectable: false, blockedReason: "past" })
+        // A day with one open shift stays selectable; only its published dot is dimmed.
+        const mixed = dayOf(v, "2026-12-07")
+        expect(mixed.selectable).toBe(true)
+        expect(mixed.dots.map(dot => dot.dimmed)).toEqual([false, true])
+    })
+
+    it("marks own shifts by day, separate from the dots", () => {
+        const v = view([shift(1, "2026-12-04")], {
+            mine: [{ shift_id: 9, kind: "Dagskift", day: "2026-12-10" }],
+        })
+        expect(dayOf(v, "2026-12-10")).toMatchObject({ hasOwnShift: true, dots: [] })
+        expect(dayOf(v, "2026-12-04").hasOwnShift).toBe(false)
+    })
+})
+
+describe("selection", () => {
+    // Fri 4 Dec and Fri 11 Dec open, Fri 18 Dec published, Fri 25 Dec none; Wed 2 Dec past.
+    const v = view([
+        shift(1, "2026-12-04"),
+        shift(2, "2026-12-11"),
+        shift(3, "2026-12-18", { accepts_wishes: false }),
+        shift(4, "2026-12-02", { past: true, accepts_wishes: false }),
+    ])
+    const grid = buildMonthGrid(v)
+
+    it("toggles a selectable day on and off", () => {
+        const on = toggleDay(new Set(), dayOf(v, "2026-12-04"))
+        expect([...on]).toEqual(["2026-12-04"])
+        expect([...toggleDay(on, dayOf(v, "2026-12-04"))]).toEqual([])
+    })
+
+    it("does not select dimmed days or days without shifts", () => {
+        const empty = new Set<string>()
+        expect(toggleDay(empty, dayOf(v, "2026-12-18"))).toBe(empty)
+        expect(toggleDay(empty, dayOf(v, "2026-12-02"))).toBe(empty)
+        expect(toggleDay(empty, dayOf(v, "2026-12-25"))).toBe(empty)
+    })
+
+    it("a weekday letter selects only the selectable days of that weekday", () => {
+        const friday = 4
+        expect([...toggleWeekday(grid, new Set(), friday)].sort()).toEqual([
+            "2026-12-04",
+            "2026-12-11",
+        ])
+    })
+
+    it("a weekday letter clears when all its days are selected, and adds the rest otherwise", () => {
+        const friday = 4
+        const all = toggleWeekday(grid, new Set(), friday)
+        expect([...toggleWeekday(grid, all, friday)]).toEqual([])
+        const some = new Set(["2026-12-04"])
+        expect([...toggleWeekday(grid, some, friday)].sort()).toEqual(["2026-12-04", "2026-12-11"])
+    })
+
+    it("a weekday without selectable days changes nothing", () => {
+        const empty = new Set<string>()
+        expect(toggleWeekday(grid, empty, 6)).toBe(empty)
+    })
+
+    it("drops days that are no longer selectable", () => {
+        const kept = new Set(["2026-12-04"])
+        expect(pruneSelection(grid, kept)).toBe(kept)
+        expect([...pruneSelection(grid, new Set(["2026-12-04", "2026-12-18"]))]).toEqual([
+            "2026-12-04",
+        ])
+    })
+})
+
+describe("buildScopeOptions", () => {
+    it("gives one option per distinct title, trimmed and case-insensitive", () => {
+        const options = buildScopeOptions([
+            shift(1, "2026-12-04", { title: "Dagskift" }),
+            shift(2, "2026-12-05", { title: " dagskift " }),
+            shift(3, "2026-12-04", { title: "Kveldsskift" }),
+        ])
+        expect(options.map(option => option.label)).toEqual(["Dagskift", "Kveldsskift"])
+        expect(hasScopeChoice(options)).toBe(true)
+    })
+
+    it("hides the choice when there is only one title", () => {
+        const options = buildScopeOptions([shift(1, "2026-12-04"), shift(2, "2026-12-05")])
+        expect(options).toHaveLength(1)
+        expect(hasScopeChoice(options)).toBe(false)
+        expect(hasScopeChoice([])).toBe(false)
+    })
+
+    it("adds the group name when the same title exists in two groups", () => {
+        const shifts = [
+            shift(1, "2026-12-04", { title: "Dagskift" }),
+            shift(2, "2026-12-04", { title: "Dagskift", group_id: 2, group_name: "Kjøkken" }),
+            shift(3, "2026-12-04", { title: "Kveldsskift" }),
+        ]
+        const options = buildScopeOptions(shifts)
+        expect(options.map(option => option.label)).toEqual([
+            "Dagskift (Stjerne)",
+            "Dagskift (Kjøkken)",
+            "Kveldsskift",
+        ])
+        const stjerne = findScope(options, options[0]?.key ?? "")
+        const selected = new Set(["2026-12-04"])
+        expect(affectedShifts(view(shifts), selected, stjerne).map(item => item.shift_id)).toEqual([
+            1,
+        ])
+    })
+
+    it("falls back to all shifts for an unknown key", () => {
+        expect(findScope(buildScopeOptions([shift(1, "2026-12-04")]), "gone")).toBeNull()
+    })
+})
+
+describe("what an answer changes", () => {
+    const shifts = [
+        shift(1, "2026-12-04"),
+        shift(2, "2026-12-04", { title: "Kveldsskift", starts_at: "2026-12-04T17:00:00+01:00" }),
+        shift(3, "2026-12-05"),
+        shift(4, "2026-12-11", { accepts_wishes: false }),
+        shift(5, "2026-12-11", { past: true }),
+    ]
+    const v = view(shifts)
+
+    it("covers all shifts of the selected days with 'Alle skift'", () => {
+        const selected = new Set(["2026-12-04", "2026-12-11"])
+        expect([...affectedShiftIds(v, selected, null)].sort()).toEqual([1, 2])
+    })
+
+    it("narrows to the chosen title", () => {
+        const evening = findScope(buildScopeOptions(shifts), "kveldsskift")
+        expect([...affectedShiftIds(v, new Set(["2026-12-04", "2026-12-05"]), evening)]).toEqual([
+            2,
+        ])
+    })
+
+    it("builds the batch with explicit shift ids, and null for 'Fjern svar'", () => {
+        const picked = affectedShifts(v, new Set(["2026-12-04"]), null)
+        expect(buildAnswerBatch(picked, "kan")).toEqual({
+            answers: [
+                { shift_id: 1, answer: "kan" },
+                { shift_id: 2, answer: "kan" },
+            ],
+        })
+        expect(buildAnswerBatch(picked, null)?.answers.map(item => item.answer)).toEqual([
+            null,
+            null,
+        ])
+    })
+
+    it("sends nothing when no shift is affected", () => {
+        expect(buildAnswerBatch(affectedShifts(v, new Set(), null), "vil")).toBeNull()
+    })
+})
+
+describe("resolveDefaultMonth", () => {
+    const months = [
+        { month: "2026-11", label: "November" },
+        { month: "2026-12", label: "Desember" },
+        { month: "2027-01", label: "Januar" },
+    ]
+    const closed = (month: string) =>
+        view([shift(1, `${month}-04`, { accepts_wishes: false })], { month, months })
+    const open = (month: string) => view([shift(2, `${month}-04`)], { month, months })
+
+    it("keeps the current month when it has a shift that accepts wishes", () => {
+        expect(resolveDefaultMonth(open("2026-11"), {})).toEqual({ kind: "done", month: "2026-11" })
+    })
+
+    it("asks for the next listed month while the current one has none", () => {
+        const current = closed("2026-11")
+        expect(resolveDefaultMonth(current, {})).toEqual({ kind: "probe", month: "2026-12" })
+        expect(resolveDefaultMonth(current, { "2026-12": closed("2026-12") })).toEqual({
+            kind: "probe",
+            month: "2027-01",
+        })
+    })
+
+    it("takes the first listed month that has one", () => {
+        const fetched = { "2026-12": closed("2026-12"), "2027-01": open("2027-01") }
+        expect(resolveDefaultMonth(closed("2026-11"), fetched)).toEqual({
+            kind: "done",
+            month: "2027-01",
+        })
+    })
+
+    it("falls back to the current month when none has one", () => {
+        const fetched = { "2026-12": closed("2026-12"), "2027-01": closed("2027-01") }
+        expect(resolveDefaultMonth(closed("2026-11"), fetched)).toEqual({
+            kind: "done",
+            month: "2026-11",
+        })
+    })
+
+    it("treats past shifts as not open", () => {
+        const current = view([shift(1, "2026-11-04", { past: true })], { month: "2026-11", months })
+        expect(resolveDefaultMonth(current, {})).toEqual({ kind: "probe", month: "2026-12" })
+    })
+})
+
+describe("describeDay", () => {
+    const words = {
+        monthName: "desember",
+        answers: { vil: "vil", kan: "kan", nei: "kan ikke", none: "ikke satt" },
+        noShifts: "ingen skift",
+        published: "uka er publisert",
+        past: "forbi",
+        ownShift: "du har skift",
+    }
+
+    it("spells out each dot's colour as text", () => {
+        const v = view([
+            shift(1, "2026-12-04", { answer: "vil" }),
+            shift(2, "2026-12-04", {
+                title: "Kveldsskift",
+                answer: "nei",
+                starts_at: "2026-12-04T17:00:00+01:00",
+            }),
+            shift(3, "2026-12-05"),
+        ])
+        expect(describeDay(dayOf(v, "2026-12-04"), words)).toBe(
+            "4. desember: Dagskift vil, Kveldsskift kan ikke",
+        )
+        expect(describeDay(dayOf(v, "2026-12-05"), words)).toBe("5. desember: Dagskift ikke satt")
+    })
+
+    it("says so for empty, published, past and own days", () => {
+        const v = view(
+            [
+                shift(1, "2026-12-04", { accepts_wishes: false, answer: "kan" }),
+                shift(2, "2026-12-02", { past: true, accepts_wishes: false }),
+            ],
+            { mine: [{ shift_id: 9, kind: "Dagskift", day: "2026-12-04" }] },
+        )
+        expect(describeDay(dayOf(v, "2026-12-03"), words)).toBe("3. desember: ingen skift")
+        expect(describeDay(dayOf(v, "2026-12-04"), words)).toBe(
+            "4. desember: Dagskift kan, uka er publisert, du har skift",
+        )
+        expect(describeDay(dayOf(v, "2026-12-02"), words)).toBe(
+            "2. desember: Dagskift ikke satt, forbi",
+        )
+    })
+})
+
+describe("formatMonthName", () => {
+    it("names the month in the app language", () => {
+        expect(formatMonthName("2026-12", "nb-NO")).toBe("desember")
+        expect(formatMonthName("2026-12", "en-GB")).toBe("December")
+    })
+})
+
+describe("formatWeekday", () => {
+    it("starts on Monday", () => {
+        expect([0, 1, 2, 3, 4, 5, 6].map(i => formatWeekday(i, "nb-NO", "narrow")).join("")).toBe(
+            "MTOTFLS",
+        )
+        expect(formatWeekday(0, "nb-NO", "long")).toBe("mandag")
+        expect(formatWeekday(6, "en-GB", "long")).toBe("Sunday")
+    })
+})

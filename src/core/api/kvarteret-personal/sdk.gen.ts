@@ -18,6 +18,9 @@ import type {
     GetShiftPlaceData,
     GetShiftPlaceErrors,
     GetShiftPlaceResponses,
+    GetShiftWishCalendarData,
+    GetShiftWishCalendarErrors,
+    GetShiftWishCalendarResponses,
     GetShiftWishesData,
     GetShiftWishesErrors,
     GetShiftWishesResponses,
@@ -39,6 +42,9 @@ import type {
     SetShiftWeekdayRuleData,
     SetShiftWeekdayRuleErrors,
     SetShiftWeekdayRuleResponses,
+    SetShiftWishAnswersData,
+    SetShiftWishAnswersErrors,
+    SetShiftWishAnswersResponses,
     SetShiftWishData,
     SetShiftWishErrors,
     SetShiftWishResponses,
@@ -248,9 +254,10 @@ export const claimShiftPlace = <ThrowOnError extends boolean = false>(
 /**
  * Get Wishes
  *
- * Weekday answers for the semester, monthly status, and shifts that take wishes now.
+ * Monthly status and the shifts that take wishes now, with the person's answers.
  *
- * Only the person and the group's leaders see wishes.
+ * ``rules`` is always empty: weekday rules are retired. Prefer
+ * ``GET /wishes/calendar``. Only the person and the group's leaders see wishes.
  */
 export const getShiftWishes = <ThrowOnError extends boolean = false>(
     options?: Options<GetShiftWishesData, ThrowOnError>,
@@ -261,9 +268,44 @@ export const getShiftWishes = <ThrowOnError extends boolean = false>(
     })
 
 /**
+ * Set Shift Wish Answers
+ *
+ * Set or clear answers for 1 to 400 shifts, all or nothing. Returns the month of the first item.
+ */
+export const setShiftWishAnswers = <ThrowOnError extends boolean = false>(
+    options: Options<SetShiftWishAnswersData, ThrowOnError>,
+) =>
+    (options.client ?? client).put<
+        SetShiftWishAnswersResponses,
+        SetShiftWishAnswersErrors,
+        ThrowOnError
+    >({
+        url: "/api/v1/mobile-card/shifts/wishes/answers",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...options.headers,
+        },
+    })
+
+/**
+ * Get Wish Calendar
+ *
+ * One month of shifts in the person's groups with their answers, deadline info and own shifts.
+ */
+export const getShiftWishCalendar = <ThrowOnError extends boolean = false>(
+    options?: Options<GetShiftWishCalendarData, ThrowOnError>,
+) =>
+    (options?.client ?? client).get<
+        GetShiftWishCalendarResponses,
+        GetShiftWishCalendarErrors,
+        ThrowOnError
+    >({ url: "/api/v1/mobile-card/shifts/wishes/calendar", ...options })
+
+/**
  * Set Shift Wish
  *
- * Override the weekday answer for one shift (``answer: null`` goes back to the weekday answer).
+ * Set one shift's answer (``answer: null`` clears it).
  */
 export const setShiftWish = <ThrowOnError extends boolean = false>(
     options: Options<SetShiftWishData, ThrowOnError>,
@@ -280,7 +322,9 @@ export const setShiftWish = <ThrowOnError extends boolean = false>(
 /**
  * Set Weekday Rule
  *
- * Set or clear (``answer: null``) the answer for one weekday this semester.
+ * Deprecated: weekday rules are retired. Still stored, but nothing reads them.
+ *
+ * @deprecated
  */
 export const setShiftWeekdayRule = <ThrowOnError extends boolean = false>(
     options: Options<SetShiftWeekdayRuleData, ThrowOnError>,

@@ -15,12 +15,16 @@ export const shiftsKeys = {
     mine: (userId: number | undefined) => [...shiftsKeys.all(userId), "mine"] as const,
     place: (userId: number | undefined, slotId: number) =>
         [...shiftsKeys.all(userId), "place", slotId] as const,
-    wishes: (userId: number | undefined) => [...shiftsKeys.all(userId), "wishes"] as const,
+    // One month view of the wish calendar, and the month shown first (see resolveDefaultMonth).
+    wishMonth: (userId: number | undefined, month: string) =>
+        [...shiftsKeys.all(userId), "wishes", month] as const,
+    wishDefaultMonth: (userId: number | undefined) =>
+        [...shiftsKeys.all(userId), "wishes-default"] as const,
     courses: (userId: number | undefined) => [...shiftsKeys.all(userId), "courses"] as const,
 }
 
 // Business answers (403/404/409) and auth problems will not change on retry.
-const retryOnlyTransient = (failureCount: number, error: unknown): boolean =>
+export const retryOnlyTransient = (failureCount: number, error: unknown): boolean =>
     failureCount < 1 && (!isShiftsApiError(error) || ["network", "server"].includes(error.kind))
 
 const useShiftsQueryBase = () => {
@@ -74,17 +78,6 @@ export const usePlace = (slotId: number) => {
         queryFn: () => repository.getPlace(slotId),
         enabled,
         staleTime: 0,
-        retry: retryOnlyTransient,
-    })
-}
-
-export const useWishes = () => {
-    const { userId, enabled, repository } = useShiftsQueryBase()
-    return useQuery({
-        queryKey: shiftsKeys.wishes(userId),
-        queryFn: () => repository.getWishes(),
-        enabled,
-        staleTime: 15_000,
         retry: retryOnlyTransient,
     })
 }

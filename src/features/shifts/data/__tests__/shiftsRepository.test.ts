@@ -59,6 +59,19 @@ describe("createShiftsRepository", () => {
         expect(url.searchParams.get("days")).toBe("14")
     })
 
+    it("reads a wish calendar month, or the current one without a month", async () => {
+        fetchMock.mockImplementation(async () => okJson({ shifts: [] }))
+
+        await repo().getWishCalendar("2026-12")
+        const withMonth = new URL(lastRequest().url)
+        expect(withMonth.pathname).toBe("/api/v1/mobile-card/shifts/wishes/calendar")
+        expect(withMonth.searchParams.get("month")).toBe("2026-12")
+
+        fetchMock.mockClear()
+        await repo().getWishCalendar()
+        expect(new URL(lastRequest().url).searchParams.has("month")).toBe(false)
+    })
+
     it("claims a place and signs up for courses in one POST", async () => {
         fetchMock.mockResolvedValue(okJson({ ok: true }))
 
@@ -120,17 +133,23 @@ describe("createShiftsRepository", () => {
             })
         })
 
-        it("sets and clears weekday and per-shift wishes", async () => {
-            expect(await called(() => repo().setWeekdayRule(0, "vil"))).toEqual({
+        it("sets and clears many wish answers in one PUT", async () => {
+            expect(
+                await called(() =>
+                    repo().setWishAnswers([
+                        { shift_id: 9, answer: "vil" },
+                        { shift_id: 10, answer: null },
+                    ]),
+                ),
+            ).toEqual({
                 method: "PUT",
-                path: "/wishes/weekdays/0",
-                body: { answer: "vil" },
-            })
-            fetchMock.mockClear()
-            expect(await called(() => repo().setWish(9, null))).toEqual({
-                method: "PUT",
-                path: "/wishes/shifts/9",
-                body: { answer: null },
+                path: "/wishes/answers",
+                body: {
+                    answers: [
+                        { shift_id: 9, answer: "vil" },
+                        { shift_id: 10, answer: null },
+                    ],
+                },
             })
         })
     })

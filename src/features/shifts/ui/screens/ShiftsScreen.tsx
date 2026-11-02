@@ -12,7 +12,7 @@ import { MyShiftsList } from "@/features/shifts/ui/components/MyShiftsList"
 import { OpenShiftsList } from "@/features/shifts/ui/components/OpenShiftsList"
 import { describeShiftsError } from "@/features/shifts/ui/components/ShiftsErrorText"
 import { ShiftsStateMessage } from "@/features/shifts/ui/components/ShiftsStateMessage"
-import { WishesList } from "@/features/shifts/ui/components/WishesList"
+import { WishCalendarPanel } from "@/features/shifts/ui/components/WishCalendarPanel"
 import { useMyShifts, useShiftConfig } from "@/features/shifts/vm/useShiftsQueries"
 import { DashboardShellLayout } from "@/shared/ui/DashboardShellLayout"
 import { Text } from "@/shared/ui/Text"
@@ -100,7 +100,7 @@ export const ShiftsScreen = ({
             {active.id === "open" ? (
                 <OpenShiftsList key={active.scope ?? "default"} scope={active.scope ?? undefined} />
             ) : active.id === "wishes" ? (
-                <WishesList answers={config.data.wish_answers} />
+                <WishCalendarPanel />
             ) : (
                 <MyShiftsList groups={config.data.groups} notice={notice} />
             )}

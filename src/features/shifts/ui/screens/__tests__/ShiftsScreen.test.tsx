@@ -6,7 +6,9 @@ jest.mock("@/features/shifts/ui/components/OpenShiftsList", () => {
     return { OpenShiftsList: ({ scope }: { scope?: string }) => <Text>{`open:${scope}`}</Text> }
 })
 jest.mock("@/features/shifts/ui/components/MyShiftsList", () => ({ MyShiftsList: () => null }))
-jest.mock("@/features/shifts/ui/components/WishesList", () => ({ WishesList: () => null }))
+jest.mock("@/features/shifts/ui/components/WishCalendarPanel", () => ({
+    WishCalendarPanel: () => null,
+}))
 const mockConfig = { value: null as unknown }
 jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
     useShiftConfig: () => ({ isPending: false, isError: false, data: mockConfig.value }),

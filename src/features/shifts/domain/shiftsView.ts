@@ -3,8 +3,6 @@ import type {
     ShiftAppConfigResponse,
     ShiftAppGroup,
     ShiftAppTab,
-    WishShift,
-    WishWeek,
 } from "@/core/api/kvarteret-personal"
 
 // Tab ids this app version can render. The server decides which of them a person sees,
@@ -58,75 +56,6 @@ export const groupByDay = <T extends { day: string; day_label: string }>(
         }
     }
     return groups
-}
-
-// ---------------------------------------------------------------- wishes
-
-export interface WishWeekGroup {
-    week: WishWeek
-    days: DayGroup<WishShift>[]
-}
-
-export interface WishMonthGroup {
-    key: string
-    year: number
-    month: number
-    // The distinct status notes of the weeks in the month, each shown once.
-    notes: string[]
-    weeks: WishWeekGroup[]
-}
-
-const DAY_IN_MS = 24 * 60 * 60 * 1000
-
-// The Monday of the week a "YYYY-MM-DD" day is in; the server identifies weeks by it.
-export const weekStartOf = (day: string): string => {
-    const moment = new Date(`${day}T00:00:00Z`)
-    const sinceMonday = (moment.getUTCDay() + 6) % 7
-    return new Date(moment.getTime() - sinceMonday * DAY_IN_MS).toISOString().slice(0, 10)
-}
-
-// Months come from week_start (the Monday), in the server's order. Each week gets the wish
-// shifts that start in it, for its own group.
-export const groupWishesByMonth = (
-    weeks: readonly WishWeek[],
-    shifts: readonly WishShift[],
-): WishMonthGroup[] => {
-    const months: WishMonthGroup[] = []
-    for (const week of weeks) {
-        const key = week.week_start.slice(0, 7)
-        let month = months.find(item => item.key === key)
-        if (!month) {
-            month = {
-                key,
-                year: Number(key.slice(0, 4)),
-                month: Number(key.slice(5, 7)),
-                notes: [],
-                weeks: [],
-            }
-            months.push(month)
-        }
-        if (week.note && !month.notes.includes(week.note)) month.notes.push(week.note)
-        month.weeks.push({
-            week,
-            days: groupByDay(
-                shifts.filter(
-                    shift =>
-                        shift.group_id === week.group_id &&
-                        weekStartOf(shift.day) === week.week_start,
-                ),
-            ),
-        })
-    }
-    return months
-}
-
-export const formatMonthHeading = (year: number, month: number, locale: string): string => {
-    const text = new Intl.DateTimeFormat(locale, {
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-    }).format(new Date(Date.UTC(year, month - 1, 1)))
-    return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 // ---------------------------------------------------------------- mine

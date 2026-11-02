@@ -24,6 +24,7 @@ export const ProgressBar = ({ label, segments }: ProgressBarProps): React.JSX.El
             <View
                 key={segment.className}
                 className={cn("h-2", segment.className)}
+                // Style escape hatch: computed width
                 style={{
                     width: `${Math.round(Math.min(1, Math.max(0, segment.fraction)) * 100)}%`,
                 }}

@@ -36,7 +36,9 @@ jest.mock("@/features/shifts/ui/components/OpenShiftsList", () => {
     const { Text } = require("react-native")
     return { OpenShiftsList: () => <Text>open-list</Text> }
 })
-jest.mock("@/features/shifts/ui/components/WishesList", () => ({ WishesList: () => null }))
+jest.mock("@/features/shifts/ui/components/WishCalendarPanel", () => ({
+    WishCalendarPanel: () => null,
+}))
 jest.mock("@/features/shifts/ui/components/MyShiftsList", () => {
     const { Text } = require("react-native")
     return {

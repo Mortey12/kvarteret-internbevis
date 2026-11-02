@@ -1,22 +1,14 @@
-import type {
-    ShiftAppConfigResponse,
-    ShiftAppGroup,
-    WishShift,
-    WishWeek,
-} from "@/core/api/kvarteret-personal"
+import type { ShiftAppConfigResponse, ShiftAppGroup } from "@/core/api/kvarteret-personal"
 import {
     findTab,
     formatCrewMember,
-    formatMonthHeading,
     formatQuotaCount,
     getTrainingProgress,
     getVisibleShiftTabs,
     groupByDay,
-    groupWishesByMonth,
     nextOpenDays,
     quotaProgress,
     tabKey,
-    weekStartOf,
     withTabCount,
 } from "@/features/shifts/domain/shiftsView"
 
@@ -72,87 +64,6 @@ describe("groupByDay", () => {
 
     it("returns no groups for no items", () => {
         expect(groupByDay([])).toEqual([])
-    })
-})
-
-const week = (weekStart: string, overrides: Partial<WishWeek> = {}): WishWeek => ({
-    group_id: 1,
-    group_name: "Stjerne",
-    week_start: weekStart,
-    week_number: 1,
-    label: `Uke ${weekStart}`,
-    status: "open",
-    status_label: "Åpen for ønsker",
-    note: "Lederen fordeler skiftene.",
-    accepts_wishes: true,
-    ...overrides,
-})
-
-const wishShift = (id: number, day: string, groupId = 1): WishShift =>
-    ({ shift_id: id, day, day_label: day, group_id: groupId }) as unknown as WishShift
-
-describe("weekStartOf", () => {
-    it("gives the Monday, also for a Sunday and across a month change", () => {
-        expect(weekStartOf("2026-11-02")).toBe("2026-11-02")
-        expect(weekStartOf("2026-11-08")).toBe("2026-11-02")
-        expect(weekStartOf("2026-12-02")).toBe("2026-11-30")
-        expect(weekStartOf("2027-01-01")).toBe("2026-12-28")
-    })
-})
-
-describe("groupWishesByMonth", () => {
-    it("groups weeks under the month of their Monday and keeps the server's order", () => {
-        const months = groupWishesByMonth(
-            [week("2026-11-23"), week("2026-11-30"), week("2026-12-07")],
-            [],
-        )
-        expect(months.map(month => [month.key, month.month, month.weeks.length])).toEqual([
-            ["2026-11", 11, 2],
-            ["2026-12", 12, 1],
-        ])
-    })
-
-    it("shows each distinct note once per month", () => {
-        const months = groupWishesByMonth(
-            [
-                week("2026-11-23"),
-                week("2026-11-30"),
-                week("2026-11-16", { note: "Uka er publisert.", status: "published" }),
-            ],
-            [],
-        )
-        expect(months[0].notes).toEqual(["Lederen fordeler skiftene.", "Uka er publisert."])
-    })
-
-    it("puts each shift in the week of its day, for its own group only", () => {
-        const months = groupWishesByMonth(
-            [week("2026-11-30"), week("2026-11-30", { group_id: 2, group_name: "Kjøkken" })],
-            [
-                wishShift(1, "2026-12-02"),
-                wishShift(2, "2026-12-06"),
-                wishShift(3, "2026-12-07"),
-                wishShift(4, "2026-12-03", 2),
-            ],
-        )
-        const [stjerne, kjokken] = months[0].weeks
-        expect(stjerne.days.flatMap(day => day.items.map(item => item.shift_id))).toEqual([1, 2])
-        expect(kjokken.days.flatMap(day => day.items.map(item => item.shift_id))).toEqual([4])
-    })
-
-    it("keeps a week that does not accept wishes, without shifts", () => {
-        const months = groupWishesByMonth(
-            [week("2026-11-02", { accepts_wishes: false, status: "published" })],
-            [],
-        )
-        expect(months[0].weeks[0].week.accepts_wishes).toBe(false)
-        expect(months[0].weeks[0].days).toEqual([])
-    })
-})
-
-describe("formatMonthHeading", () => {
-    it("names the month in the given locale", () => {
-        expect(formatMonthHeading(2026, 11, "nb-NO")).toBe("November 2026")
-        expect(formatMonthHeading(2027, 1, "en-GB")).toBe("January 2027")
     })
 })
 

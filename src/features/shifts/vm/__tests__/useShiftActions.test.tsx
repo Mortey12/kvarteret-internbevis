@@ -57,19 +57,13 @@ describe("useShiftActions", () => {
                 run: async () => {
                     throw conflict
                 },
-                refresh: ["wishes", "courses"],
+                refresh: ["courses"],
             })
         })
 
         expect(ok).toBe(false)
         expect(result.current.feedback).toEqual({ kind: "error", error: conflict })
-        expect(invalidatedAreas(invalidate).sort()).toEqual([
-            "courses",
-            "mine",
-            "open",
-            "place",
-            "wishes",
-        ])
+        expect(invalidatedAreas(invalidate).sort()).toEqual(["courses", "mine", "open", "place"])
     })
 
     it("is busy while an action runs, so buttons can be disabled", async () => {

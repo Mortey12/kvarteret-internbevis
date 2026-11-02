@@ -5,7 +5,7 @@ import type { ShiftsRepository } from "@/features/shifts/data/shiftsRepository"
 import { shiftsKeys } from "@/features/shifts/vm/useShiftsQueries"
 import { useShiftsRepository } from "@/features/shifts/vm/useShiftsRepository"
 
-export type ShiftsRefreshArea = "wishes" | "courses"
+export type ShiftsRefreshArea = "courses"
 
 // One user action: what to call, and which extra lists it can change. Open shifts, my
 // shifts and place details are always refetched, whatever the outcome.

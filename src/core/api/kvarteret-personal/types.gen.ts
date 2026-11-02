@@ -481,6 +481,142 @@ export type BodyShiftAssignmentMoveShiftsAssignmentsAssignmentIdMovePost = {
 }
 
 /**
+ * Body_shift_closed_period_add_shifts_settings__group_id__closed_periods_post
+ */
+export type BodyShiftClosedPeriodAddShiftsSettingsGroupIdClosedPeriodsPost = {
+    /**
+     * Ends On
+     */
+    ends_on: string
+    /**
+     * Label
+     */
+    label?: string
+    /**
+     * Starts On
+     */
+    starts_on: string
+}
+
+/**
+ * Body_shift_delete_shifts_shifts__shift_id__delete_post
+ */
+export type BodyShiftDeleteShiftsShiftsShiftIdDeletePost = {
+    /**
+     * View Group
+     */
+    view_group?: number | null
+    /**
+     * Week
+     */
+    week?: string
+}
+
+/**
+ * Body_shift_generate_shifts_generate_post
+ */
+export type BodyShiftGenerateShiftsGeneratePost = {
+    /**
+     * Date From
+     */
+    date_from: string
+    /**
+     * Date To
+     */
+    date_to: string
+    /**
+     * Group Id
+     */
+    group_id: number
+}
+
+/**
+ * Body_shift_set_closed_shifts_shifts__shift_id__closed_post
+ */
+export type BodyShiftSetClosedShiftsShiftsShiftIdClosedPost = {
+    /**
+     * Closed
+     */
+    closed: boolean
+    /**
+     * View Group
+     */
+    view_group?: number | null
+    /**
+     * Week
+     */
+    week?: string
+}
+
+/**
+ * Body_shift_settings_save_shifts_settings__group_id__post
+ */
+export type BodyShiftSettingsSaveShiftsSettingsGroupIdPost = {
+    /**
+     * App Enabled
+     */
+    app_enabled?: boolean
+    /**
+     * Courses Enabled
+     */
+    courses_enabled?: boolean
+    /**
+     * Meeting Point
+     */
+    meeting_point?: string
+    /**
+     * Samf Enabled
+     */
+    samf_enabled?: boolean
+}
+
+/**
+ * Body_shift_template_create_shifts_templates_post
+ */
+export type BodyShiftTemplateCreateShiftsTemplatesPost = {
+    /**
+     * Group Id
+     */
+    group_id: number
+}
+
+/**
+ * Body_shift_template_set_active_shifts_templates__template_id__active_post
+ */
+export type BodyShiftTemplateSetActiveShiftsTemplatesTemplateIdActivePost = {
+    /**
+     * Active
+     */
+    active: boolean
+}
+
+/**
+ * Body_shift_week_status_save_shifts_weeks_status_post
+ */
+export type BodyShiftWeekStatusSaveShiftsWeeksStatusPost = {
+    /**
+     * Group Id
+     */
+    group_id: number
+    /**
+     * Status
+     */
+    status: string
+    /**
+     * View Group
+     */
+    view_group?: number | null
+    /**
+     * Week
+     */
+    week: string
+    /**
+     * Whole Month
+     */
+    whole_month?: boolean
+}
+
+/**
  * Body_volunteer_add_course_completion_volunteers__volunteer_id__course_completions_post
  */
 export type BodyVolunteerAddCourseCompletionVolunteersVolunteerIdCourseCompletionsPost = {
@@ -1988,6 +2124,44 @@ export type ShiftSummary = {
 }
 
 /**
+ * ShiftWishCalendarResponse
+ */
+export type ShiftWishCalendarResponse = {
+    /**
+     * Groups
+     */
+    groups: Array<WishCalendarGroup>
+    /**
+     * Max Shifts
+     */
+    max_shifts: number | null
+    /**
+     * Mine
+     */
+    mine: Array<WishCalendarMine>
+    /**
+     * Month
+     */
+    month: string
+    /**
+     * Month Label
+     */
+    month_label: string
+    /**
+     * Months
+     */
+    months: Array<WishMonthOption>
+    /**
+     * Note
+     */
+    note: string | null
+    /**
+     * Shifts
+     */
+    shifts: Array<WishCalendarShift>
+}
+
+/**
  * ShiftWishesResponse
  */
 export type ShiftWishesResponse = {
@@ -2103,6 +2277,20 @@ export type WeekdayRule = {
 }
 
 /**
+ * WishAnswerItem
+ */
+export type WishAnswerItem = {
+    /**
+     * Answer
+     */
+    answer: "vil" | "kan" | "nei" | null
+    /**
+     * Shift Id
+     */
+    shift_id: number
+}
+
+/**
  * WishAnswerRequest
  */
 export type WishAnswerRequest = {
@@ -2110,6 +2298,126 @@ export type WishAnswerRequest = {
      * Answer
      */
     answer: "vil" | "kan" | "nei" | null
+}
+
+/**
+ * WishAnswersRequest
+ *
+ * Many answers at once, all or nothing. ``answer: null`` clears the answer.
+ */
+export type WishAnswersRequest = {
+    /**
+     * Answers
+     */
+    answers: Array<WishAnswerItem>
+}
+
+/**
+ * WishCalendarGroup
+ */
+export type WishCalendarGroup = {
+    /**
+     * Days Left
+     */
+    days_left: number | null
+    /**
+     * Deadline
+     */
+    deadline: string | null
+    /**
+     * Group Id
+     */
+    group_id: number
+    /**
+     * Group Name
+     */
+    group_name: string
+    /**
+     * Has Answered
+     */
+    has_answered: boolean
+}
+
+/**
+ * WishCalendarMine
+ */
+export type WishCalendarMine = {
+    /**
+     * Day
+     */
+    day: string
+    /**
+     * Kind
+     */
+    kind: string
+    /**
+     * Shift Id
+     */
+    shift_id: number
+}
+
+/**
+ * WishCalendarShift
+ */
+export type WishCalendarShift = {
+    /**
+     * Accepts Wishes
+     */
+    accepts_wishes: boolean
+    /**
+     * Answer
+     */
+    answer: "vil" | "kan" | "nei" | null
+    /**
+     * Day
+     */
+    day: string
+    /**
+     * Ends At
+     */
+    ends_at: string
+    /**
+     * Group Id
+     */
+    group_id: number
+    /**
+     * Group Name
+     */
+    group_name: string
+    /**
+     * Past
+     */
+    past: boolean
+    /**
+     * Shift Id
+     */
+    shift_id: number
+    /**
+     * Starts At
+     */
+    starts_at: string
+    /**
+     * Time Label
+     */
+    time_label: string
+    /**
+     * Title
+     */
+    title: string
+}
+
+/**
+ * WishMonthOption
+ */
+export type WishMonthOption = {
+    /**
+     * Label
+     */
+    label: string
+    /**
+     * Month
+     */
+    month: string
 }
 
 /**
@@ -2847,6 +3155,101 @@ export type GetShiftWishesResponses = {
 }
 
 export type GetShiftWishesResponse = GetShiftWishesResponses[keyof GetShiftWishesResponses]
+
+export type SetShiftWishAnswersData = {
+    body: WishAnswersRequest
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null
+    }
+    path?: never
+    query?: never
+    url: "/api/v1/mobile-card/shifts/wishes/answers"
+}
+
+export type SetShiftWishAnswersErrors = {
+    /**
+     * Missing, invalid or expired session.
+     */
+    401: ShiftErrorResponse
+    /**
+     * Skiftlista is not switched on for this person.
+     */
+    403: ShiftErrorResponse
+    /**
+     * A rule refuses this; show detail as is.
+     */
+    409: ShiftErrorResponse
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError
+}
+
+export type SetShiftWishAnswersError = SetShiftWishAnswersErrors[keyof SetShiftWishAnswersErrors]
+
+export type SetShiftWishAnswersResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShiftWishCalendarResponse
+}
+
+export type SetShiftWishAnswersResponse =
+    SetShiftWishAnswersResponses[keyof SetShiftWishAnswersResponses]
+
+export type GetShiftWishCalendarData = {
+    body?: never
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null
+    }
+    path?: never
+    query?: {
+        /**
+         * Month
+         *
+         * YYYY-MM; default is this month
+         */
+        month?: string | null
+    }
+    url: "/api/v1/mobile-card/shifts/wishes/calendar"
+}
+
+export type GetShiftWishCalendarErrors = {
+    /**
+     * Missing, invalid or expired session.
+     */
+    401: ShiftErrorResponse
+    /**
+     * Skiftlista is not switched on for this person.
+     */
+    403: ShiftErrorResponse
+    /**
+     * The shift, place or course is gone.
+     */
+    404: ShiftErrorResponse
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError
+}
+
+export type GetShiftWishCalendarError = GetShiftWishCalendarErrors[keyof GetShiftWishCalendarErrors]
+
+export type GetShiftWishCalendarResponses = {
+    /**
+     * Successful Response
+     */
+    200: ShiftWishCalendarResponse
+}
+
+export type GetShiftWishCalendarResponse =
+    GetShiftWishCalendarResponses[keyof GetShiftWishCalendarResponses]
 
 export type SetShiftWishData = {
     body: WishAnswerRequest

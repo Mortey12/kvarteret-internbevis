@@ -5,18 +5,17 @@ import {
     getShiftAppConfig,
     getShiftCourses,
     getShiftPlace,
-    getShiftWishes,
+    getShiftWishCalendar,
     type ListOpenShiftsData,
     leaveCourseSession,
     listMyShifts,
     listOpenShifts,
     reportShiftCannotAttend,
     requestShiftSwap,
-    setShiftWeekdayRule,
-    setShiftWish,
+    setShiftWishAnswers,
     signUpForCourseSession,
     undoShiftCannotAttend,
-    type WishAnswerRequest,
+    type WishAnswerItem,
 } from "@/core/api/kvarteret-personal"
 import { client } from "@/core/api/kvarteret-personal/client.gen"
 import {
@@ -29,7 +28,6 @@ const configureClient = (): void => {
     client.setConfig({ baseUrl: toShiftsClientBaseUrl(appEnv.kvarteretPersonalApiBaseUrl) })
 }
 
-type WishAnswer = WishAnswerRequest["answer"]
 type OpenShiftsQuery = NonNullable<ListOpenShiftsData["query"]>
 
 export const createShiftsRepository = (session: ShiftsSessionAccess) => {
@@ -54,13 +52,13 @@ export const createShiftsRepository = (session: ShiftsSessionAccess) => {
                     body: { course_session_ids: courseSessionIds },
                 }),
             ),
-        getWishes: () => call(headers => getShiftWishes({ headers })),
-        setWish: (shiftId: number, answer: WishAnswer) =>
+        // No month = the server's current month. Both calls answer with a month view.
+        getWishCalendar: (month?: string) =>
             call(headers =>
-                setShiftWish({ headers, path: { shift_id: shiftId }, body: { answer } }),
+                getShiftWishCalendar({ headers, query: month ? { month } : undefined }),
             ),
-        setWeekdayRule: (weekday: number, answer: WishAnswer) =>
-            call(headers => setShiftWeekdayRule({ headers, path: { weekday }, body: { answer } })),
+        setWishAnswers: (answers: WishAnswerItem[]) =>
+            call(headers => setShiftWishAnswers({ headers, body: { answers } })),
         getCourses: () => call(headers => getShiftCourses({ headers })),
         signUpForCourse: (sessionId: number) =>
             call(headers => signUpForCourseSession({ headers, path: { session_id: sessionId } })),
