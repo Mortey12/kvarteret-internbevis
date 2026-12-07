@@ -11,6 +11,7 @@ import {
     useWindowDimensions,
     View,
 } from "react-native"
+import { consumePendingRoute } from "@/app/navigation/pendingRoute"
 import { useSession } from "@/app/providers/SessionProvider"
 import { extractAccessTokenFromManualInput } from "@/core/linking/deepLinkParser"
 import { consumePendingDeepLinkToken } from "@/core/linking/pendingToken"
@@ -66,7 +67,10 @@ export const LoginScreen = (): React.JSX.Element => {
     useDeepLinkLogin(mode, loginWithCurrentEmail)
 
     useEffect(() => {
-        if (user || isAnonymous) {
+        if (user) {
+            // Back to the link that needed a login, such as a leader's link to free shifts.
+            router.replace(consumePendingRoute() ?? "/(tabs)/kontroll")
+        } else if (isAnonymous) {
             router.replace("/(tabs)/kontroll")
         }
     }, [isAnonymous, router, user])

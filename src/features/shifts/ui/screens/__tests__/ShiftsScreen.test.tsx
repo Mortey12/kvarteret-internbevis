@@ -6,7 +6,11 @@ jest.mock("@/shared/ui/DashboardShellLayout", () => ({
 }))
 jest.mock("@/features/shifts/ui/components/OpenShiftsList", () => {
     const { Text } = require("react-native")
-    return { OpenShiftsList: () => <Text>open-list</Text> }
+    return {
+        OpenShiftsList: ({ dayLink }: { dayLink?: { day: string; barName?: string } | null }) => (
+            <Text>{dayLink ? `open-list:${dayLink.day}:${dayLink.barName}` : "open-list"}</Text>
+        ),
+    }
 })
 jest.mock("@/features/shifts/ui/components/MyShiftsList", () => {
     const { Text } = require("react-native")
@@ -51,6 +55,16 @@ describe("ShiftsScreen", () => {
         fireEvent.press(screen.getByText("Mine (2)"))
         expect(screen.getByText("mine-list")).toBeTruthy()
         fireEvent.press(screen.getByText("Ledige"))
+        expect(screen.getByText("open-list")).toBeTruthy()
+    })
+
+    it("opens a leader's day link on Ledige, with the bar's name", () => {
+        render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="2026-12-08" />)
+        expect(screen.getByText("open-list:2026-12-08:Stjernesalen")).toBeTruthy()
+    })
+
+    it("ignores a day link that is not valid", () => {
+        render(<ShiftsScreen requestedTab="open" requestedBar="7" requestedDay="i morgen" />)
         expect(screen.getByText("open-list")).toBeTruthy()
     })
 

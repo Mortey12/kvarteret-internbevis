@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next"
 import { Pressable, View } from "react-native"
 import { isShiftNotice } from "@/features/shifts/domain/shiftNotice"
 import {
+    type DayLink,
     isShiftTabId,
     isUpcoming,
+    parseDayLink,
     SHIFT_TABS,
     type ShiftTabId,
     withTabCount,
@@ -32,11 +34,16 @@ interface ShiftsScreenProps {
     requestedTab?: string | null
     // From the route's params, so only a notice the app knows is shown.
     notice?: string | null
+    // A leader's link to one bar's free places on one day, as given in the link.
+    requestedBar?: string | null
+    requestedDay?: string | null
 }
 
 export const ShiftsScreen = ({
     requestedTab = null,
     notice = null,
+    requestedBar = null,
+    requestedDay = null,
 }: ShiftsScreenProps): React.JSX.Element => {
     const { t } = useTranslation()
     const known = isShiftNotice(notice) ? notice : null
@@ -47,6 +54,13 @@ export const ShiftsScreen = ({
     useEffect(() => {
         if (isShiftTabId(requestedTab)) setSelected(requestedTab)
     }, [requestedTab])
+    const [dayLink, setDayLink] = useState<DayLink | null>(() =>
+        parseDayLink(requestedBar, requestedDay),
+    )
+    useEffect(() => {
+        const link = parseDayLink(requestedBar, requestedDay)
+        if (link) setDayLink(link)
+    }, [requestedBar, requestedDay])
     // Shared with the Mine tab, so the count costs no extra request.
     const placements = usePlacements()
     const upcoming = placements.data?.filter(item => isUpcoming(item, new Date())).length
@@ -105,7 +119,16 @@ export const ShiftsScreen = ({
                 })}
             </View>
             {selected === "open" ? (
-                <OpenShiftsList notice={known} />
+                <OpenShiftsList
+                    notice={known}
+                    dayLink={
+                        dayLink && {
+                            ...dayLink,
+                            barName: groups.data?.find(g => g.group_id === dayLink.groupId)?.name,
+                        }
+                    }
+                    onShowAll={() => setDayLink(null)}
+                />
             ) : selected === "wishes" ? (
                 <WishCalendarPanel />
             ) : (

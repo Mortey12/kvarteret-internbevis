@@ -75,6 +75,33 @@ export const freePlacesWindow = (today: string, days: number): { first: string; 
     last: addDays(today, Math.min(days, OPEN_DAYS_MAX) - 1),
 })
 
+// A leader's shared link to a bar's free places on one day.
+export interface DayLink {
+    groupId: number
+    day: string
+}
+
+// The link's bar and day ("YYYY-MM-DD"), or null when either is missing or not valid.
+export const parseDayLink = (
+    bar: string | null | undefined,
+    day: string | null | undefined,
+): DayLink | null => {
+    if (!bar || !day || !/^[1-9]\d{0,9}$/.test(bar) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        return null
+    }
+    // Rejects dates that do not exist, such as 2026-02-30.
+    if (addDays(day, 0) !== day) return null
+    return { groupId: Number(bar), day }
+}
+
+// Days of free places to ask for so the list reaches the day, within the server's limit.
+export const openDaysFor = (today: string, day: string): number => {
+    const ahead = Math.round(
+        (Date.parse(`${day}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000,
+    )
+    return Math.min(OPEN_DAYS_MAX, Math.max(OPEN_DAYS_DEFAULT, ahead + 1))
+}
+
 // Shifts still to come, own placements first by start.
 export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
     Date.parse(item.ends_at) > now.getTime()
