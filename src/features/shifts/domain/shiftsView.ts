@@ -1,0 +1,103 @@
+import { osloWallClock } from "@/shared/time/osloTime"
+
+// Pure view helpers for Skiftlista. Personal sends instants (ISO strings); every day and
+// clock time shown here is Oslo time, whatever the phone's own time zone.
+
+export type ShiftTabId = "mine" | "open" | "wishes"
+export const SHIFT_TABS: readonly ShiftTabId[] = ["mine", "open", "wishes"]
+
+export const isShiftTabId = (value: string | null | undefined): value is ShiftTabId =>
+    SHIFT_TABS.includes(value as ShiftTabId)
+
+export const withTabCount = (label: string, count: number | undefined): string =>
+    count === undefined ? label : `${label} (${count})`
+
+const pad = (value: number): string => String(value).padStart(2, "0")
+
+// "YYYY-MM-DD" in Oslo.
+export const osloDayKey = (instant: string | Date): string => {
+    const clock = osloWallClock(typeof instant === "string" ? new Date(instant) : instant)
+    return `${clock.year}-${pad(clock.month)}-${pad(clock.day)}`
+}
+
+// "HH:MM" in Oslo.
+export const osloClock = (instant: string): string => {
+    const clock = osloWallClock(new Date(instant))
+    return `${pad(clock.hour)}:${pad(clock.minute)}`
+}
+
+export const formatTimeRange = (startsAt: string, endsAt: string): string =>
+    `${osloClock(startsAt)}–${osloClock(endsAt)}`
+
+// "fredag 15. januar" or "Friday 15 January"; the day key is already an Oslo date.
+export const formatDayLabel = (dayKey: string, language: string): string =>
+    new Intl.DateTimeFormat(language === "en" ? "en-GB" : "nb-NO", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        timeZone: "UTC",
+    }).format(new Date(`${dayKey}T12:00:00Z`))
+
+export const addDays = (dayKey: string, days: number): string => {
+    const date = new Date(`${dayKey}T12:00:00Z`)
+    date.setUTCDate(date.getUTCDate() + days)
+    return date.toISOString().slice(0, 10)
+}
+
+export interface DayGroup<T> {
+    day: string
+    items: T[]
+}
+
+// Groups by Oslo day, in start order.
+export const groupByDay = <T extends { starts_at: string }>(items: readonly T[]): DayGroup<T>[] => {
+    const groups: DayGroup<T>[] = []
+    const sorted = [...items].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+    for (const item of sorted) {
+        const day = osloDayKey(item.starts_at)
+        const last = groups[groups.length - 1]
+        if (last && last.day === day) last.items.push(item)
+        else groups.push({ day, items: [item] })
+    }
+    return groups
+}
+
+// Free places are asked for in windows: two weeks first, more on request, at most the
+// server's 62 days.
+export const OPEN_DAYS_DEFAULT = 14
+export const OPEN_DAYS_MAX = 62
+
+export const nextOpenDays = (days: number): number =>
+    Math.min(OPEN_DAYS_MAX, days + OPEN_DAYS_DEFAULT)
+
+export const freePlacesWindow = (today: string, days: number): { first: string; last: string } => ({
+    first: today,
+    last: addDays(today, Math.min(days, OPEN_DAYS_MAX) - 1),
+})
+
+// Shifts still to come, own placements first by start.
+export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
+    Date.parse(item.ends_at) > now.getTime()
+
+interface QualificationLike {
+    group_id: number
+    place_kind: string
+    status: string
+}
+
+// Whether an approved volunteer can choose to take people in training for this kind.
+// Personal keeps "trains new skjenkere" on the skjenker qualification, but it counts only
+// for someone who is also an approved skiftleder in the group, so only they see it.
+export const canChooseTrainees = (
+    item: QualificationLike,
+    all: readonly QualificationLike[],
+): boolean => {
+    if (item.status !== "approved") return false
+    if (item.place_kind !== "skjenker") return true
+    return all.some(
+        other =>
+            other.group_id === item.group_id &&
+            other.place_kind === "skiftleder" &&
+            other.status === "approved",
+    )
+}
