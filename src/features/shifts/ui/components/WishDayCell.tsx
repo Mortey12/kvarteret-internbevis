@@ -25,9 +25,6 @@ export const WishDayCell = ({
     const content = (
         <>
             <Text className="text-sm">{day.dayNumber}</Text>
-            <View className="h-1.5 justify-center">
-                {day.hasOwnShift ? <View className="size-1.5 bg-text-primary" /> : null}
-            </View>
             <View
                 className="flex-row items-center gap-0.5"
                 accessibilityElementsHidden
@@ -44,14 +41,18 @@ export const WishDayCell = ({
             </View>
         </>
     )
-    const box = "h-12 flex-1 items-center justify-center rounded-xl border-2 py-0.5"
+    const box = "h-12 flex-1 items-center justify-center gap-1 rounded-xl border-2 py-0.5"
 
     if (day.dots.length === 0) {
         return (
             <View
                 accessible
                 accessibilityLabel={label}
-                className={cn(box, "border-transparent opacity-40")}
+                className={cn(
+                    box,
+                    // Your own shift in a week with nothing to answer: framed, not greyed out.
+                    day.hasOwnShift ? "border-tab-active" : "border-transparent opacity-40",
+                )}
             >
                 {content}
             </View>
@@ -65,7 +66,12 @@ export const WishDayCell = ({
             onPress={() => onPress(day)}
             className={cn(
                 box,
-                selected ? "border-text-primary bg-surface" : "border-transparent",
+                // A day with one of your shifts has a maroon frame; selecting it shows the black one.
+                selected
+                    ? "border-text-primary bg-surface"
+                    : day.hasOwnShift
+                      ? "border-tab-active"
+                      : "border-transparent",
                 !day.selectable && "opacity-60",
             )}
         >

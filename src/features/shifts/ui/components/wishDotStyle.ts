@@ -1,12 +1,11 @@
 import type { WishAnswer } from "@/features/shifts/domain/wishCalendar"
 
-// The three answer colours use the semantic tokens in global.css: want is success
-// (green), can is warning (yellow), cannot is the app's maroon. "Not set" is white with a
-// border.
+// Traffic lights: want is green, can is yellow, cannot is red. "Not set" is white with a
+// grey border.
 const DOT_CLASS: Record<WishAnswer | "none", string> = {
     want: "border-state-success bg-state-success",
-    can: "border-state-warning bg-state-warning",
-    cannot: "border-tab-active bg-tab-active",
+    can: "border-state-caution bg-state-caution",
+    cannot: "border-state-danger bg-state-danger",
     none: "border-border bg-surface",
 }
 

@@ -22,7 +22,7 @@ export const WishLegend = (): React.JSX.Element => {
                 </View>
             ))}
             <View className="flex-row items-center gap-1">
-                <View className="size-1.5 bg-text-primary" />
+                <View className="h-3.5 w-4 rounded-md border-2 border-tab-active" />
                 <Text className="text-xs text-text-secondary">{t("shiftsLegendOwn")}</Text>
             </View>
             <View className="flex-row items-center gap-1">
