@@ -42,7 +42,7 @@ export const ShiftsScreen = ({
     const known = isShiftNotice(notice) ? notice : null
     const groups = useShiftGroups()
     const [selected, setSelected] = useState<ShiftTabId>(
-        isShiftTabId(requestedTab) ? requestedTab : "mine",
+        isShiftTabId(requestedTab) ? requestedTab : "wishes",
     )
     useEffect(() => {
         if (isShiftTabId(requestedTab)) setSelected(requestedTab)

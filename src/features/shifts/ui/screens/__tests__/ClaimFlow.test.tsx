@@ -32,9 +32,10 @@ jest.mock("@/features/shifts/ui/components/OpenShiftsList", () => {
         ),
     }
 })
-jest.mock("@/features/shifts/ui/components/WishCalendarPanel", () => ({
-    WishCalendarPanel: () => null,
-}))
+jest.mock("@/features/shifts/ui/components/WishCalendarPanel", () => {
+    const { Text } = require("react-native")
+    return { WishCalendarPanel: () => <Text>wish-calendar</Text> }
+})
 jest.mock("@/features/shifts/ui/components/MyShiftsList", () => {
     const { Text } = require("react-native")
     return {
@@ -87,7 +88,7 @@ describe("taking or asking for a place", () => {
 
     it("switches an already mounted Skift tab, shows the notice and clears the params", () => {
         const view = render(<SkiftTabRoute />)
-        expect(screen.getByText("mine-list:")).toBeTruthy()
+        expect(screen.getByText("wish-calendar")).toBeTruthy()
 
         mockParams.value = { tab: "open", notice: "requested" }
         view.rerender(<SkiftTabRoute />)
@@ -110,6 +111,6 @@ describe("taking or asking for a place", () => {
 
         render(<SkiftTabRoute />)
 
-        expect(screen.getByText("mine-list:")).toBeTruthy()
+        expect(screen.getByText("wish-calendar")).toBeTruthy()
     })
 })

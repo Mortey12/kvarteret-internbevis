@@ -49,6 +49,9 @@ To see it working, run Kvarteret Personal locally with its dev seed (Skiftlista 
 - Decision: the trainee switches show for an approved skiftleder (both kinds) and an approved kokk, not for a skjenker who is not an approved skiftleder in the same bar.
   Rationale: Personal counts "trains new skjenkere" only for approved skiftledere (`facts.py`), so the switch would do nothing for anyone else.
   Date/Author: 2026-12-07.
+- Decision: the tabs are Ønsker, Mine, Ledige, and the screen opens on Ønsker.
+  Rationale: the wishes are what the leaders plan from and where volunteers spend most of their time; own shifts are checked now and then. After taking or asking for a place the app still goes to Mine or Ledige.
+  Date/Author: 2026-12-07.
 
 
 ## Outcomes & Retrospective

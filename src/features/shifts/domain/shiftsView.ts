@@ -4,7 +4,7 @@ import { osloWallClock } from "@/shared/time/osloTime"
 // clock time shown here is Oslo time, whatever the phone's own time zone.
 
 export type ShiftTabId = "mine" | "open" | "wishes"
-export const SHIFT_TABS: readonly ShiftTabId[] = ["mine", "open", "wishes"]
+export const SHIFT_TABS: readonly ShiftTabId[] = ["wishes", "mine", "open"]
 
 export const isShiftTabId = (value: string | null | undefined): value is ShiftTabId =>
     SHIFT_TABS.includes(value as ShiftTabId)

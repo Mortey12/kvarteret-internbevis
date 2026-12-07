@@ -43,21 +43,21 @@ describe("ShiftsScreen", () => {
         expect(screen.queryByText("mine-list")).toBeNull()
     })
 
-    it("opens on Mine with a count of upcoming shifts, and switches tabs", () => {
+    it("opens on Ønsker, counts upcoming shifts on Mine, and switches tabs", () => {
         render(<ShiftsScreen />)
-        expect(screen.getByText("mine-list")).toBeTruthy()
+        expect(screen.getByText("wish-calendar")).toBeTruthy()
         expect(screen.getByText("Mine (2)")).toBeTruthy()
 
+        fireEvent.press(screen.getByText("Mine (2)"))
+        expect(screen.getByText("mine-list")).toBeTruthy()
         fireEvent.press(screen.getByText("Ledige"))
         expect(screen.getByText("open-list")).toBeTruthy()
-        fireEvent.press(screen.getByText("Ønsker"))
-        expect(screen.getByText("wish-calendar")).toBeTruthy()
     })
 
     it("follows a requested tab and ignores unknown ones", () => {
-        const view = render(<ShiftsScreen requestedTab="wishes" />)
-        expect(screen.getByText("wish-calendar")).toBeTruthy()
+        const view = render(<ShiftsScreen requestedTab="mine" />)
+        expect(screen.getByText("mine-list")).toBeTruthy()
         view.rerender(<ShiftsScreen requestedTab="courses" />)
-        expect(screen.getByText("wish-calendar")).toBeTruthy()
+        expect(screen.getByText("mine-list")).toBeTruthy()
     })
 })
