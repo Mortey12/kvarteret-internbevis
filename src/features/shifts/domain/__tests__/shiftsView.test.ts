@@ -62,7 +62,9 @@ describe("shiftsView", () => {
         expect(canChooseTrainees(skjenker, [sl, skjenker])).toBe(true)
         // A skjenker who is not an approved skiftleder does not train new people.
         expect(canChooseTrainees(skjenker, [skjenker])).toBe(false)
-        expect(canChooseTrainees(skjenker, [{ ...sl, group_id: 8 }, skjenker])).toBe(false)
+        // Skjenker in Skjenkegruppen (1) and skiftleder in a bar under it (7) counts in Personal.
+        const parentSkjenker = { ...skjenker, group_id: 1 }
+        expect(canChooseTrainees(parentSkjenker, [sl, parentSkjenker])).toBe(true)
         expect(canChooseTrainees(kokk, [kokk])).toBe(true)
         expect(canChooseTrainees({ ...sl, status: "in_training" }, [sl])).toBe(false)
     })

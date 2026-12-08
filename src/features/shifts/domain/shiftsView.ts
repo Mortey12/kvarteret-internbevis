@@ -94,17 +94,14 @@ interface QualificationLike {
 
 // Whether an approved volunteer can choose to take people in training for this kind.
 // Personal keeps "trains new skjenkere" on the skjenker qualification, but it counts only
-// for someone who is also an approved skiftleder in the group, so only they see it.
+// for someone who is also an approved skiftleder, so only they see it. A qualification in a
+// parent group (Skjenkegruppen) counts in every bar under it, and the app does not know the
+// group tree, so an approved skiftleder qualification anywhere is enough here.
 export const canChooseTrainees = (
     item: QualificationLike,
     all: readonly QualificationLike[],
 ): boolean => {
     if (item.status !== "approved") return false
     if (item.place_kind !== "skjenker") return true
-    return all.some(
-        other =>
-            other.group_id === item.group_id &&
-            other.place_kind === "skiftleder" &&
-            other.status === "approved",
-    )
+    return all.some(other => other.place_kind === "skiftleder" && other.status === "approved")
 }

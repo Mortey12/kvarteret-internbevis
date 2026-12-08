@@ -118,6 +118,18 @@ describe("MyShiftsList", () => {
         expect(screen.getByText("Du har ingen skift ennå.")).toBeTruthy()
     })
 
+    it("counts a skjenker qualification in the parent group, as Personal does", () => {
+        mockPlacements.value = []
+        mockQualifications.value = [
+            { group_id: 1, place_kind: "skjenker", status: "approved", takes_trainees: true },
+            { group_id: 7, place_kind: "skiftleder", status: "approved", takes_trainees: true },
+        ]
+        render(<MyShiftsList />)
+        expect(screen.getByText("Skjenker")).toBeTruthy()
+        expect(screen.getByLabelText("Lærer opp nye")).toBeTruthy()
+        expect(screen.getByLabelText("Lærer opp skiftledere")).toBeTruthy()
+    })
+
     it("gives approved skiftledere the trainee switches, and nobody else", () => {
         mockPlacements.value = []
         mockQualifications.value = [

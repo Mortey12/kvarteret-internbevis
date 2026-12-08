@@ -9,7 +9,6 @@ import {
 } from "@/features/shifts/ui/components/ShiftsErrorText"
 import { type ShiftAction, shiftActions } from "@/features/shifts/vm/shiftActions"
 import { useQualifications, useShiftGroups } from "@/features/shifts/vm/useShiftsQueries"
-import { Card } from "@/shared/ui/Card"
 import { Text } from "@/shared/ui/Text"
 
 interface QualificationsSectionProps {
@@ -44,11 +43,12 @@ export const QualificationsSection = ({
         groups.data?.find(group => group.group_id === groupId)?.name ?? ""
 
     return (
-        <View className="gap-2 pt-2">
+        <View className="gap-2 pt-6">
             <Text className="text-sm font-semibold text-text-secondary">
                 {t("shiftsQualifications")}
             </Text>
-            <Card variant="elevated" className="gap-3 p-4">
+            {/* Not a Card: it must not look like one more shift in the list above. */}
+            <View className="gap-3 rounded-xl border border-border p-4">
                 {query.data.map(item => {
                     const approved = item.status === "approved"
                     const trains = canChooseTrainees(item, query.data)
@@ -56,8 +56,9 @@ export const QualificationsSection = ({
                         <View key={`${item.group_id}-${item.place_kind}`} className="gap-1">
                             <View className="flex-row items-baseline justify-between gap-3">
                                 <Text className="flex-1 text-sm font-medium">
-                                    {groupName(item.group_id)} ·{" "}
-                                    {placeKindLabel(item.place_kind, t)}
+                                    {[groupName(item.group_id), placeKindLabel(item.place_kind, t)]
+                                        .filter(Boolean)
+                                        .join(" · ")}
                                 </Text>
                                 <Text className="text-sm text-text-secondary">
                                     {t(
@@ -91,7 +92,7 @@ export const QualificationsSection = ({
                         </View>
                     )
                 })}
-            </Card>
+            </View>
         </View>
     )
 }
