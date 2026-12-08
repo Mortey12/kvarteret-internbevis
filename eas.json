@@ -54,6 +54,18 @@
             "ios": {
                 "simulator": false
             }
+        },
+        "demo": {
+            "distribution": "internal",
+            "channel": "demo",
+            "android": {
+                "buildType": "apk"
+            },
+            "env": {
+                "EXPO_PUBLIC_INTERNKORT_BASE_URL": "https://skiftlista-demo.onrender.com/api/v1/mobile-card",
+                "EXPO_PUBLIC_KVARTERET_PERSONAL_API_BASE_URL": "https://skiftlista-demo.onrender.com/api/v1",
+                "EXPO_PUBLIC_POSTHOG_API_KEY": "off"
+            }
         }
     },
     "submit": {
