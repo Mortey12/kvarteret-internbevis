@@ -8,6 +8,7 @@ import {
     formatDayLabel,
     formatTimeRange,
     groupByDay,
+    isLateAbsence,
     isUpcoming,
 } from "@/features/shifts/domain/shiftsView"
 import { MessagePrompt } from "@/features/shifts/ui/components/MessagePrompt"
@@ -68,6 +69,11 @@ const MyShiftCard = ({ placement, busy, perform }: MyShiftCardProps): React.JSX.
             {asking ? (
                 <MessagePrompt
                     prompt={t("shiftsAbsencePrompt")}
+                    note={
+                        isLateAbsence(placement, new Date())
+                            ? { text: t("shiftsAbsenceLate"), tone: "warning" }
+                            : { text: t("shiftsAbsenceResponsible"), tone: "info" }
+                    }
                     confirmLabel={t("shiftsAbsenceConfirm")}
                     destructive
                     disabled={busy}

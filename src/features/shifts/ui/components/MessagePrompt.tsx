@@ -8,6 +8,8 @@ import { TextField } from "@/shared/ui/TextField"
 
 interface MessagePromptProps {
     prompt: string
+    // Shown under the prompt; "warning" when it matters more.
+    note?: { text: string; tone: "info" | "warning" } | null
     confirmLabel: string
     disabled: boolean
     destructive?: boolean
@@ -18,6 +20,7 @@ interface MessagePromptProps {
 // Inline confirmation step with an optional message to the leaders.
 export const MessagePrompt = ({
     prompt,
+    note = null,
     confirmLabel,
     disabled,
     destructive = false,
@@ -29,6 +32,17 @@ export const MessagePrompt = ({
     return (
         <View className="gap-2 rounded-xl bg-surface-muted p-3">
             <Text className="text-sm">{prompt}</Text>
+            {note ? (
+                <Text
+                    className={
+                        note.tone === "warning"
+                            ? "text-sm font-medium text-state-warning"
+                            : "text-sm text-text-secondary"
+                    }
+                >
+                    {note.text}
+                </Text>
+            ) : null}
             <TextField
                 value={message}
                 onChangeText={setMessage}

@@ -68,8 +68,11 @@ export const translations = {
             shiftsOwnTimes: "Dine tider: {{times}}",
             shiftsAbsentMarked: "Du har meldt fravær.",
             shiftsAbsenceReport: "Kan ikke komme",
-            shiftsAbsencePrompt:
-                "Si fra til lederne at du ikke kan komme? Du står på skiftet til noen tar plassen din.",
+            shiftsAbsencePrompt: "Si fra til lederne at du ikke kan komme?",
+            shiftsAbsenceResponsible:
+                "Du står fortsatt på skiftet og har ansvaret for det til noen tar plassen din. Send også en melding til skiftlederen.",
+            shiftsAbsenceLate:
+                "Det er under ett døgn til skiftet. Send melding direkte til skiftlederen eller i Slack nå, så noen rekker å ta det. Du har ansvaret for skiftet til noen tar plassen din.",
             shiftsAbsenceConfirm: "Meld fravær",
             shiftsAbsenceWithdraw: "Angre fravær",
             shiftsQualifications: "Kvalifikasjoner",
@@ -418,8 +421,11 @@ export const translations = {
             shiftsOwnTimes: "Your times: {{times}}",
             shiftsAbsentMarked: "You have reported that you cannot come.",
             shiftsAbsenceReport: "Cannot come",
-            shiftsAbsencePrompt:
-                "Tell the leaders you cannot come? You stay on the shift until someone takes your place.",
+            shiftsAbsencePrompt: "Tell the leaders you cannot come?",
+            shiftsAbsenceResponsible:
+                "You are still on the shift and responsible for it until someone takes your place. Also send a message to the shift leader.",
+            shiftsAbsenceLate:
+                "The shift starts in less than a day. Message the shift leader directly or in Slack now, so someone has time to take it. You are responsible for the shift until someone takes your place.",
             shiftsAbsenceConfirm: "Report absence",
             shiftsAbsenceWithdraw: "Undo absence",
             shiftsQualifications: "Qualifications",

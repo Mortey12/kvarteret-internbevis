@@ -83,6 +83,26 @@ describe("MyShiftsList", () => {
         expect(reportAbsence).toHaveBeenCalledWith(10, "Syk")
     })
 
+    it("reminds the person that the shift is still theirs, more strongly under a day before", () => {
+        mockPlacements.value = [placement()]
+        const view = render(<MyShiftsList />)
+        fireEvent.press(screen.getByText("Kan ikke komme"))
+        expect(screen.getByText(/har ansvaret for det til noen tar plassen din/)).toBeTruthy()
+        expect(screen.queryByText(/under ett døgn/)).toBeNull()
+
+        const soon = new Date(Date.now() + 3 * 60 * 60 * 1000)
+        mockPlacements.value = [
+            placement({
+                starts_at: soon.toISOString(),
+                ends_at: new Date(soon.getTime() + 6 * 60 * 60 * 1000).toISOString(),
+            }),
+        ]
+        // Another day, so the card is new and the prompt closed.
+        view.rerender(<MyShiftsList />)
+        fireEvent.press(screen.getByText("Kan ikke komme"))
+        expect(screen.getByText(/under ett døgn til skiftet/)).toBeTruthy()
+    })
+
     it("lets the person undo a reported absence", async () => {
         mockPlacements.value = [placement({ absent: true })]
         render(<MyShiftsList />)

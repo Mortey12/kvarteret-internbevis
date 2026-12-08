@@ -79,6 +79,13 @@ export const freePlacesWindow = (today: string, days: number): { first: string; 
 export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
     Date.parse(item.ends_at) > now.getTime()
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// Absence less than a day before the shift: the leaders may not see it in time, so the
+// volunteer is told to message the skiftleder directly as well. It is never refused.
+export const isLateAbsence = (item: { starts_at: string }, now: Date): boolean =>
+    Date.parse(item.starts_at) - now.getTime() < DAY_MS
+
 interface QualificationLike {
     group_id: number
     place_kind: string
