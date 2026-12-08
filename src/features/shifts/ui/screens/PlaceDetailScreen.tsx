@@ -32,7 +32,7 @@ export const PlaceDetailScreen = ({
 }: PlaceDetailScreenProps): React.JSX.Element => {
     const { t, i18n } = useTranslation()
     const place = useCachedFreePlace(placeId)
-    const check = usePlaceCheck(placeId)
+    const check = usePlaceCheck(placeId, place?.action === "take")
     const { perform, isBusy, feedback } = useShiftActions()
 
     if (!place) {

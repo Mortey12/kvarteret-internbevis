@@ -21,9 +21,13 @@ jest.mock("@/features/shifts/vm/useShiftActions", () => ({
 }))
 const mockPlace = { value: null as unknown }
 const mockCheck = { value: undefined as unknown }
+const mockCheckWanted = jest.fn()
 jest.mock("@/features/shifts/vm/useShiftsQueries", () => ({
     useCachedFreePlace: () => mockPlace.value,
-    usePlaceCheck: () => ({ isError: false, data: mockCheck.value }),
+    usePlaceCheck: (_placeId: number, wanted: boolean) => {
+        mockCheckWanted(wanted)
+        return { isError: false, data: wanted ? mockCheck.value : undefined }
+    },
 }))
 
 import { fireEvent, render, screen } from "@testing-library/react-native"
@@ -57,6 +61,7 @@ const succeed = async (repository: Record<string, jest.Mock>) => {
 describe("PlaceDetailScreen", () => {
     beforeEach(() => {
         mockPerform.mockReset()
+        mockCheckWanted.mockReset()
         mockCheck.value = undefined
     })
 
@@ -125,5 +130,12 @@ describe("PlaceDetailScreen", () => {
         mockPlace.value = null
         render(<PlaceDetailScreen placeId={3} onDone={jest.fn()} />)
         expect(screen.getByText("Fant ikke plassen. Gå tilbake og oppdater listen.")).toBeTruthy()
+    })
+
+    it("checks only a place the volunteer may take, not one in another bar to ask for", () => {
+        mockPlace.value = place({ action: "request", group_id: 9, venue: "Grøndahls" })
+        render(<PlaceDetailScreen placeId={3} onDone={jest.fn()} />)
+        expect(mockCheckWanted).toHaveBeenLastCalledWith(false)
+        expect(screen.getByText("Spør om skiftet")).toBeTruthy()
     })
 })

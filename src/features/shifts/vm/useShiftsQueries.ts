@@ -71,12 +71,14 @@ export const useFreePlaces = (days: number) => {
     })
 }
 
-export const usePlaceCheck = (placeId: number) => {
+// Only for a place the volunteer may take: Personal checks places in the volunteer's own bars,
+// and refuses the check elsewhere, where they can only ask for the shift.
+export const usePlaceCheck = (placeId: number, wanted = true) => {
     const { userId, enabled, repository } = useShiftsQueryBase()
     return useQuery({
         queryKey: shiftsKeys.check(userId, placeId),
         queryFn: () => repository.checkPlace(placeId),
-        enabled,
+        enabled: enabled && wanted,
         staleTime: 0,
         retry: retryOnlyTransient,
     })
