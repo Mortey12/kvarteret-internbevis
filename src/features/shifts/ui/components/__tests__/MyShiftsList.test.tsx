@@ -126,8 +126,8 @@ describe("MyShiftsList", () => {
         ]
         render(<MyShiftsList />)
         expect(screen.getByText("Skjenker")).toBeTruthy()
-        expect(screen.getByLabelText("Lærer opp nye")).toBeTruthy()
-        expect(screen.getByLabelText("Lærer opp skiftledere")).toBeTruthy()
+        expect(screen.getByLabelText("Lærer opp nye skjenkere")).toBeTruthy()
+        expect(screen.getByLabelText("Lærer opp nye skiftledere")).toBeTruthy()
     })
 
     it("gives approved skiftledere the trainee switches, and nobody else", () => {
@@ -137,8 +137,8 @@ describe("MyShiftsList", () => {
             { group_id: 7, place_kind: "skjenker", status: "approved", takes_trainees: false },
         ]
         const view = render(<MyShiftsList />)
-        expect(screen.getByText("Lærer opp skiftledere")).toBeTruthy()
-        fireEvent(screen.getByLabelText("Lærer opp nye"), "valueChange", true)
+        expect(screen.getByText("Lærer opp nye skiftledere")).toBeTruthy()
+        fireEvent(screen.getByLabelText("Lærer opp nye skjenkere"), "valueChange", true)
         expect(mockPerform.mock.calls[0][0].notice).toBe("saved")
 
         mockQualifications.value = [
@@ -146,6 +146,6 @@ describe("MyShiftsList", () => {
         ]
         view.rerender(<MyShiftsList />)
         expect(screen.getByText("Stjernesalen · Skjenker")).toBeTruthy()
-        expect(screen.queryByText("Lærer opp nye")).toBeNull()
+        expect(screen.queryByText("Lærer opp nye skjenkere")).toBeNull()
     })
 })

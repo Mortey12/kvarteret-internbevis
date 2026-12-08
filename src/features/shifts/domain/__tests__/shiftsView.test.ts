@@ -1,5 +1,4 @@
 import {
-    canChooseTrainees,
     formatDayLabel,
     formatTimeRange,
     freePlacesWindow,
@@ -9,6 +8,7 @@ import {
     nextOpenDays,
     OPEN_DAYS_MAX,
     osloDayKey,
+    traineeSwitches,
     withTabCount,
 } from "@/features/shifts/domain/shiftsView"
 
@@ -54,19 +54,20 @@ describe("shiftsView", () => {
         expect(withTabCount("Mine", undefined)).toBe("Mine")
     })
 
-    it("offers the trainee choice only where it counts", () => {
+    it("puts both trainee switches under an approved skiftleder", () => {
         const sl = { group_id: 7, place_kind: "skiftleder", status: "approved" }
-        const skjenker = { group_id: 7, place_kind: "skjenker", status: "approved" }
-        const kokk = { group_id: 7, place_kind: "kokk", status: "approved" }
-        expect(canChooseTrainees(sl, [sl, skjenker])).toBe(true)
-        expect(canChooseTrainees(skjenker, [sl, skjenker])).toBe(true)
-        // A skjenker who is not an approved skiftleder does not train new people.
-        expect(canChooseTrainees(skjenker, [skjenker])).toBe(false)
-        // Skjenker in Skjenkegruppen (1) and skiftleder in a bar under it (7) counts in Personal.
-        const parentSkjenker = { ...skjenker, group_id: 1 }
-        expect(canChooseTrainees(parentSkjenker, [sl, parentSkjenker])).toBe(true)
-        expect(canChooseTrainees(kokk, [kokk])).toBe(true)
-        expect(canChooseTrainees({ ...sl, status: "in_training" }, [sl])).toBe(false)
+        const skjenker = { group_id: 1, place_kind: "skjenker", status: "approved" }
+        const kokk = { group_id: 8, place_kind: "kokk", status: "approved" }
+        expect(traineeSwitches(sl, [sl, skjenker])).toEqual([skjenker, sl])
+        // A skjenker row never has a switch: only skiftledere train new skjenkere.
+        expect(traineeSwitches(skjenker, [sl, skjenker])).toEqual([])
+        expect(traineeSwitches(skjenker, [skjenker])).toEqual([])
+        // The skjenker qualification in the skiftleder's own group wins over the parent's.
+        const own = { ...skjenker, group_id: 7 }
+        expect(traineeSwitches(sl, [skjenker, own, sl])).toEqual([own, sl])
+        expect(traineeSwitches(sl, [sl])).toEqual([sl])
+        expect(traineeSwitches(kokk, [kokk])).toEqual([kokk])
+        expect(traineeSwitches({ ...sl, status: "in_training" }, [skjenker])).toEqual([])
     })
 })
 

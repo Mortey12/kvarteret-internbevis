@@ -92,16 +92,16 @@ interface QualificationLike {
     status: string
 }
 
-// Whether an approved volunteer can choose to take people in training for this kind.
-// Personal keeps "trains new skjenkere" on the skjenker qualification, but it counts only
-// for someone who is also an approved skiftleder, so only they see it. A qualification in a
+// The trainee switches to show under one qualification. Only an approved skiftleder trains
+// new skjenkere and new skiftledere, so both switches sit under the skiftleder row. Personal
+// keeps "trains new skjenkere" on the skjenker qualification; a skjenker qualification in a
 // parent group (Skjenkegruppen) counts in every bar under it, and the app does not know the
-// group tree, so an approved skiftleder qualification anywhere is enough here.
-export const canChooseTrainees = (
-    item: QualificationLike,
-    all: readonly QualificationLike[],
-): boolean => {
-    if (item.status !== "approved") return false
-    if (item.place_kind !== "skjenker") return true
-    return all.some(other => other.place_kind === "skiftleder" && other.status === "approved")
+// group tree, so the one in the same group is used, else any approved one. Other kinds (kokk)
+// keep their own switch.
+export const traineeSwitches = <T extends QualificationLike>(item: T, all: readonly T[]): T[] => {
+    if (item.status !== "approved" || item.place_kind === "skjenker") return []
+    if (item.place_kind !== "skiftleder") return [item]
+    const skjenker = all.filter(q => q.place_kind === "skjenker" && q.status === "approved")
+    const forSkjenkere = skjenker.find(q => q.group_id === item.group_id) ?? skjenker[0]
+    return forSkjenkere ? [forSkjenkere, item] : [item]
 }
