@@ -65,6 +65,39 @@ describe("MyShiftsList", () => {
         expect(screen.getByText("Dine tider: 21:00–03:00")).toBeTruthy()
     })
 
+    it("says whom a skiftleder trains, and who trains someone in training", () => {
+        mockPlacements.value = [
+            placement({
+                training: {
+                    role: "trainer",
+                    people: [
+                        { name: "Kari B", place_kind: "skjenker" },
+                        { name: "Sara H", place_kind: "skjenker" },
+                    ],
+                },
+            }),
+        ]
+        const view = render(<MyShiftsList />)
+        expect(
+            screen.getByText("Opplæring: du lærer opp Kari B (skjenker) og Sara H (skjenker)."),
+        ).toBeTruthy()
+
+        mockPlacements.value = [
+            placement({
+                training: {
+                    role: "trainee",
+                    people: [{ name: "Even M", place_kind: "skiftleder" }],
+                },
+            }),
+        ]
+        view.rerender(<MyShiftsList />)
+        expect(screen.getByText("Opplæringsskift: Even M lærer deg opp.")).toBeTruthy()
+
+        mockPlacements.value = [placement({ training: { role: "trainee", people: [] } })]
+        view.rerender(<MyShiftsList />)
+        expect(screen.getByText("Opplæringsskift.")).toBeTruthy()
+    })
+
     it("reports absence with an optional message", async () => {
         mockPlacements.value = [placement()]
         render(<MyShiftsList />)

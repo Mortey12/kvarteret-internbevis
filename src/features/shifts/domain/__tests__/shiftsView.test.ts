@@ -5,6 +5,7 @@ import {
     groupByDay,
     isLateAbsence,
     isShiftTabId,
+    joinNames,
     nextOpenDays,
     OPEN_DAYS_MAX,
     osloDayKey,
@@ -79,5 +80,14 @@ describe("isLateAbsence", () => {
     })
     it("is not late a day or more before", () => {
         expect(isLateAbsence({ starts_at: "2026-12-11T12:00:00Z" }, now)).toBe(false)
+    })
+})
+
+describe("joinNames", () => {
+    it("joins with commas and the last with the word for and", () => {
+        expect(joinNames([], "og")).toBe("")
+        expect(joinNames(["A"], "og")).toBe("A")
+        expect(joinNames(["A", "B"], "og")).toBe("A og B")
+        expect(joinNames(["A", "B", "C"], "and")).toBe("A, B and C")
     })
 })

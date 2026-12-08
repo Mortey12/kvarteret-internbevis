@@ -79,6 +79,12 @@ export const freePlacesWindow = (today: string, days: number): { first: string; 
 export const isUpcoming = (item: { ends_at: string }, now: Date): boolean =>
     Date.parse(item.ends_at) > now.getTime()
 
+// "A", "A og B", "A, B og C" ("and" in English).
+export const joinNames = (names: readonly string[], and: string): string =>
+    names.length <= 1
+        ? (names[0] ?? "")
+        : `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // Absence less than a day before the shift: the leaders may not see it in time, so the

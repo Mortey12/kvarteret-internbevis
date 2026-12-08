@@ -65,6 +65,14 @@ export const ownPlacementSchema = z.object({
     arrives_at: isoDateTime.nullable(),
     leaves_at: isoDateTime.nullable(),
     absent: z.boolean(),
+    // Set on a training shift (Personal part 7b): whom this volunteer trains, or who trains
+    // them. Missing from an older Personal.
+    training: z
+        .object({
+            role: z.enum(["trainer", "trainee"]),
+            people: z.array(z.object({ name: z.string(), place_kind: z.string() })),
+        })
+        .nullish(),
 })
 export type OwnPlacement = z.infer<typeof ownPlacementSchema>
 

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next"
 import type React from "react"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -10,6 +11,7 @@ import {
     groupByDay,
     isLateAbsence,
     isUpcoming,
+    joinNames,
 } from "@/features/shifts/domain/shiftsView"
 import { MessagePrompt } from "@/features/shifts/ui/components/MessagePrompt"
 import { QualificationsSection } from "@/features/shifts/ui/components/QualificationsSection"
@@ -27,6 +29,27 @@ import { Button } from "@/shared/ui/Button"
 import { Card } from "@/shared/ui/Card"
 import { Text } from "@/shared/ui/Text"
 
+// "Opplæring: du lærer opp Kari (skjenker)." / "Opplæringsskift: Even lærer deg opp."
+const trainingLine = (placement: OwnPlacement, t: TFunction): string | null => {
+    const training = placement.training
+    if (!training) return null
+    const and = t("shiftsAnd")
+    if (training.role === "trainer") {
+        const people = training.people.map(
+            p => `${p.name} (${placeKindLabel(p.place_kind, t).toLocaleLowerCase()})`,
+        )
+        return t("shiftsTrainingTrainer", { people: joinNames(people, and) })
+    }
+    return training.people.length > 0
+        ? t("shiftsTrainingTrainee", {
+              people: joinNames(
+                  training.people.map(p => p.name),
+                  and,
+              ),
+          })
+        : t("shiftsTrainingTraineeAlone")
+}
+
 interface MyShiftCardProps {
     placement: OwnPlacement
     busy: boolean
@@ -37,6 +60,7 @@ const MyShiftCard = ({ placement, busy, perform }: MyShiftCardProps): React.JSX.
     const { t } = useTranslation()
     const [asking, setAsking] = useState(false)
     const id = placement.placement_id
+    const training = trainingLine(placement, t)
     // A leader may set other times for one person, e.g. coming an hour late.
     const ownTimes =
         placement.arrives_at || placement.leaves_at
@@ -62,6 +86,7 @@ const MyShiftCard = ({ placement, busy, perform }: MyShiftCardProps): React.JSX.
                     {t("shiftsOwnTimes", { times: ownTimes })}
                 </Text>
             ) : null}
+            {training ? <Text className="text-sm text-state-info">{training}</Text> : null}
             {placement.absent ? (
                 <Text className="text-sm text-state-warning">{t("shiftsAbsentMarked")}</Text>
             ) : null}
