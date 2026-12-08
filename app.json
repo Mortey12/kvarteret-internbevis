@@ -49,8 +49,14 @@
             "expo-font",
             "expo-image"
         ],
+        "owner": "mortey12",
+        "updates": {
+            "url": "https://u.expo.dev/dcb1185c-5fd6-4096-82fd-4aa019393da9"
+        },
         "extra": {
-            "eas": {}
+            "eas": {
+                "projectId": "dcb1185c-5fd6-4096-82fd-4aa019393da9"
+            }
         },
         "experiments": {
             "reactCompiler": true
