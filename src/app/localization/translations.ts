@@ -105,6 +105,8 @@ export const translations = {
             shiftsCodePlaceTaken: "Noen andre har tatt plassen.",
             shiftsCodeAlreadyOnShift: "Du står allerede på dette skiftet.",
             shiftsCodeOverlappingShift: "Du har et annet skift samtidig.",
+            shiftsCodeOverlappingUnpublished:
+                "Du er satt opp på et annet skift samtidig, i en uke som ikke er publisert ennå.",
             shiftsCodeNotInPool: "Skiftet er i en annen bar.",
             shiftsCodeNotQualified: "Du er ikke kvalifisert som {{kind}} her.",
             shiftsCodeAgeRequirementNotMet: "Stedet krever at du er {{age}} år.",
@@ -462,6 +464,8 @@ export const translations = {
             shiftsCodePlaceTaken: "Someone else has taken the place.",
             shiftsCodeAlreadyOnShift: "You are already on this shift.",
             shiftsCodeOverlappingShift: "You have another shift at the same time.",
+            shiftsCodeOverlappingUnpublished:
+                "You are planned on another shift at the same time, in a week that is not published yet.",
             shiftsCodeNotInPool: "The shift is in another bar.",
             shiftsCodeNotQualified: "You are not qualified as {{kind}} here.",
             shiftsCodeAgeRequirementNotMet: "The venue requires you to be {{age}}.",

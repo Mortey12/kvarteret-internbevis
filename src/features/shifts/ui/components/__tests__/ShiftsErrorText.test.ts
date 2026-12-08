@@ -57,4 +57,19 @@ describe("Skiftlista texts from Personal's codes", () => {
             ),
         ).toBe("Innloggingen din er utløpt. Logg ut og inn igjen for å se skift.")
     })
+
+    it("says when the overlapping shift is in a week that is not published yet", () => {
+        expect(
+            describeRefusal(
+                { code: "overlapping_shift", data: { shift_id: 1, unpublished: true } },
+                t,
+            ),
+        ).toBe("Du er satt opp på et annet skift samtidig, i en uke som ikke er publisert ennå.")
+        expect(
+            describeRefusal(
+                { code: "overlapping_shift", data: { shift_id: 1, unpublished: false } },
+                t,
+            ),
+        ).toBe("Du har et annet skift samtidig.")
+    })
 })
