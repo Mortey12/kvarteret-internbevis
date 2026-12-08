@@ -66,22 +66,16 @@
                 "EXPO_PUBLIC_KVARTERET_PERSONAL_API_BASE_URL": "https://skiftlista-demo.onrender.com/api/v1",
                 "EXPO_PUBLIC_POSTHOG_API_KEY": "off"
             }
+        },
+        "demo-ios": {
+            "extends": "demo",
+            "distribution": "store",
+            "autoIncrement": true
         }
     },
     "submit": {
-        "production-ios": {
-            "ios": {
-                "ascApiKeyPath": ".secrets/app_store_connect_api_key.p8",
-                "ascApiKeyIssuerId": "$APP_STORE_CONNECT_ISSUER_ID",
-                "ascApiKeyId": "$APP_STORE_CONNECT_KEY_ID",
-                "ascAppId": "6578415973"
-            }
-        },
-        "production-android": {
-            "android": {
-                "serviceAccountKeyPath": ".secrets/google-play-service-account.json",
-                "track": "internal"
-            }
+        "demo": {
+            "ios": {}
         }
     }
 }
